@@ -1,0 +1,44 @@
+name: Importer fra Netlify 2
+on:
+  push:
+    paths: ['.github/workflows/import2.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hent filer og oppdater datoer
+        run: |
+          set -e
+          B=https://winemakerstour.no
+          mkdir -p img
+          for f in index.html robots.txt og-image.png favicon.svg favicon-32.png apple-touch-icon.png img/scene.webp img/arne-hurlen.webp img/ulf-risnes.webp img/sie-gubba.webp img/vin-tidlos.webp img/vin-idyll.webp img/vin-bohemen-leve.webp img/vin-finast-jenta.webp img/vin-fjellrypa.webp img/vin-villmark.webp img/vin-fantasi.webp; do
+            echo "henter $f"
+            curl -fsSL -A "Mozilla/5.0" "$B/$f" -o "$f"
+          done
+          python3 - <<'PY'
+          p='index.html'
+          s=open(p,encoding='utf-8').read()
+          s=s[:s.index('</html>')+7]+'\n'
+          def rep(a,b):
+              global s
+              assert s.count(a)==1, a
+              s=s.replace(a,b)
+          rep('Trondheim, Tromsø, Harstad, Haugesund, Kristiansand, Tønsberg og Drammen.','Tromsø, Bodø, Trondheim, Arendal, Kristiansand, Tønsberg og Drammen.')
+          rep('<div><b>9</b><span>kvelder</span></div>','<div><b>7</b><span>kvelder</span></div>')
+          rep('Ni kvelder, <em>mars til april</em>','Sju kvelder, <em>mars til april</em>')
+          rows=[('3','Ons · mars','Tromsø'),('4','Tor · mars','Bodø'),('5','Fre · mars','Trondheim'),('17','Ons · mars','Arendal'),('18','Tor · mars','Kristiansand'),('7','Ons · april','Tønsberg'),('8','Tor · april','Drammen')]
+          li=''.join('<li><span class="d">%s</span><span class="w">%s</span><span class="city">%s</span><span class="st">Sted kommer</span></li>'%r for r in rows)
+          a=s.index('<ul class="dates">'); b=s.index('</ul>',a)
+          s=s[:a]+'<ul class="dates">'+li+s[b:]
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          git rm -q .github/workflows/import.yml .github/workflows/import2.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Importer nettsiden og oppdater turnédatoer"
+          git push
