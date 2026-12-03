@@ -203,7 +203,7 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 }
 
 /* turné */
-.dates{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(9,1fr);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.dates{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
 .dates li{padding:clamp(18px,4vh,40px) 10px;border-left:1px solid var(--hair);display:flex;flex-direction:column;gap:.4rem}
 .dates li:first-child{border-left:0}
 .dates .d{font-family:var(--display);font-size:clamp(2.4rem,4.4vw,3.6rem);line-height:1;color:var(--gold)}
@@ -211,7 +211,7 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 .dates .city.tba{color:var(--mute);font-style:italic}
 .dates .city{font-family:var(--display);font-size:clamp(1.05rem,1.35vw,1.25rem);overflow-wrap:anywhere;line-height:1.1;margin-top:auto;padding-top:1.2rem}
 .dates .st{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
-.months{display:grid;grid-template-columns:7fr 2fr;margin-bottom:8px;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.months{display:grid;grid-template-columns:5fr 2fr;margin-bottom:8px;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
 .tour .top{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,80px);align-items:end;margin-bottom:clamp(20px,4vh,44px)}
 @media (max-width:860px){
   .tour .top{grid-template-columns:1fr}
@@ -294,6 +294,7 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
   .tour .top{margin-bottom:12px;gap:10px}
   .tour .top p.muted{font-size:.88rem}
 }
+.dates .d .m{display:block;margin-top:.4rem;font-family:Jost,Arial,sans-serif;font-size:.62rem;line-height:1;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 </style>
 </head>
 <body>
@@ -361,7 +362,7 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
   <div class="wrap">
     <div class="top"><div><p class="kicker">Turné 2027</p><h2 id="h-turne">Sju kvelder, <em>mars til april</em></h2></div><p class="muted">Turneen starter 3. mars og avsluttes 8. april. Hvert spillested er valgt med omhu: en scene verdig musikken, og et kjøkken som kan dekke festbord for hele salen. Spillestedene kunngjøres når de er bekreftet.</p></div>
     <div class="months" aria-hidden="true"><span>Mars</span><span>April</span></div>
-    <ul class="dates"><li><span class="d">3</span><span class="w">Ons · mars</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">4</span><span class="w">Tor · mars</span><span class="city">Trondheim</span><span class="st">Sted kommer</span></li><li><span class="d">5</span><span class="w">Fre · mars</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">17</span><span class="w">Ons · mars</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">18</span><span class="w">Tor · mars</span><span class="city">Tromsø</span><span class="st">Sted kommer</span></li><li><span class="d">7</span><span class="w">Ons · april</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">8</span><span class="w">Tor · april</span><span class="city tba">TBA</span><span class="st"></span></li></ul>
+    <ul class="dates"><li><span class="d">3<span class="m">mars</span></span><span class="w">Ons</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">4<span class="m">mars</span></span><span class="w">Tor</span><span class="city">Trondheim</span><span class="st">Sted kommer</span></li><li><span class="d">5<span class="m">mars</span></span><span class="w">Fre</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">17<span class="m">mars</span></span><span class="w">Ons</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">18<span class="m">mars</span></span><span class="w">Tor</span><span class="city">Tromsø</span><span class="st">Sted kommer</span></li><li><span class="d">7<span class="m">april</span></span><span class="w">Ons</span><span class="city tba">TBA</span><span class="st"></span></li><li><span class="d">8<span class="m">april</span></span><span class="w">Tor</span><span class="city tba">TBA</span><span class="st"></span></li></ul>
   </div>
 </section>
 
