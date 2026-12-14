@@ -68,7 +68,7 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
   nav .bar{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:0;row-gap:4px}
   .brand span{display:none}
   nav ul{order:3;width:100%;justify-content:space-between;gap:10px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
-  nav ul a{font-size:.64rem;letter-spacing:.16em}
+  nav ul a{font-size:.62rem;letter-spacing:.11em}
   nav ul li.cta{display:none}
   .navcta{display:inline-flex!important}
 }
@@ -270,6 +270,8 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 .about h3{font-family:var(--display);font-size:2rem;margin-bottom:1rem;padding-right:44px}
 .about p+p{margin-top:.8rem}
 .about .credits{color:var(--mute);font-size:.8rem}
+.contact .btn{margin:1.2rem 0 1.4rem}
+@media (min-width:861px){nav ul li.mob{display:none}}
 
 @media (max-height:640px) and (min-width:861px){.labelbtn{height:62vh}.bottle .stage{height:30vh}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
@@ -301,7 +303,7 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 <nav id="nav" aria-label="Hovedmeny"><div class="bar">
   <a class="brand" href="#start"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M1.00,50.00 A49,49 0 1 0 99.00,50.00 A49,49 0 1 0 1.00,50.00 Z M30.05,7.25 L69.95,7.25 C69.95,33.85 58.55,44.30 52.85,45.73 L52.85,86.58 C59.50,87.05 68.05,88.47 70.90,90.38 L70.90,92.75 L29.10,92.75 L29.10,90.38 C31.95,88.47 40.50,87.05 47.15,86.58 L47.15,45.73 C41.45,44.30 30.05,33.85 30.05,7.25 Z" fill="#D3BF9B" fill-rule="evenodd"/></svg><span>WINEMAKERS TOUR</span></a>
   <a class="btn navcta" href="#billetter">Billetter</a>
-  <ul><li><a href="#kvelden">Kvelden</a></li><li><a href="#artistene">Artistene</a></li><li><a href="#vinkartet">Vinkartet</a></li><li><a href="#turne">Turné</a></li><li class="cta"><a class="btn" href="#billetter">Billetter</a></li></ul>
+  <ul><li><a href="#kvelden">Kvelden</a></li><li><a href="#artistene">Artistene</a></li><li><a href="#vinkartet">Vinkartet</a></li><li><a href="#turne">Turné</a></li><li class="mob"><a href="#kontakt" id="contactlink">Kontakt</a></li><li class="cta"><a class="btn" href="#billetter">Billetter</a></li></ul>
 </div></nav>
 
 <main>
@@ -381,7 +383,7 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 
 <dialog id="winedlg" aria-labelledby="wd-name"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="winepop"><div class="pic" id="wd-pic"></div><div><p class="who" id="wd-who"></p><h3 id="wd-name"></h3><p class="type" id="wd-type"></p><p class="desc" id="wd-s"></p><dl><dt id="wd-dl">Drue</dt><dd id="wd-d"></dd><dt>Land</dt><dd id="wd-l"></dd><dt>Produsent</dt><dd id="wd-p"></dd><dt id="wd-ct">Farge</dt><dd id="wd-c"></dd><dt>Importør</dt><dd id="wd-i"></dd></dl><span class="soon" id="wd-soon" hidden></span><a class="more" id="wd-link" target="_blank" rel="noopener" hidden></a></div></div></dialog>
 
-<dialog id="aboutdlg" aria-labelledby="ab-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><h3 id="ab-h">Om siden</h3><p>Winemakers Tour AS · Org.nr. 839 026 102 · Kontakt: <a href="tel:+4741496033" style="color:inherit">414 96 033</a></p><p class="credits">Foto: Arne Hurlen av Dmitry Valberg (<a href="https://commons.wikimedia.org/wiki/File:Arne_Hurlen_-_Postgirobygget.jpg">CC BY 2.0</a>). Ulf Risnes av Stein Langørgen (<a href="https://commons.wikimedia.org/wiki/File:Ulf_Risnes_1419.jpg">CC BY 4.0</a>). Konsertbilde av Soldatnytt (<a href="https://commons.wikimedia.org/wiki/File:Postgirobygget_on_stage.jpg">CC BY 2.0</a>). Bildene er beskåret og fargejustert. Sie Gubba-foto fra siegubba.no. Flaskebilder fra pgb.vin og siegubbavin.no.</p></div></dialog>
+<dialog id="contactdlg" aria-labelledby="ct-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about contact"><h3 id="ct-h">Kontakt oss</h3><p>Ring eller send SMS, så hjelper vi deg.</p><a class="btn" href="tel:+4741496033">Ring 414 96 033</a><p class="credits">Winemakers Tour AS · Org.nr. 839 026 102</p></div></dialog><dialog id="aboutdlg" aria-labelledby="ab-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><h3 id="ab-h">Om siden</h3><p>Winemakers Tour AS · Org.nr. 839 026 102 · Kontakt: <a href="tel:+4741496033" style="color:inherit">414 96 033</a></p><p class="credits">Foto: Arne Hurlen av Dmitry Valberg (<a href="https://commons.wikimedia.org/wiki/File:Arne_Hurlen_-_Postgirobygget.jpg">CC BY 2.0</a>). Ulf Risnes av Stein Langørgen (<a href="https://commons.wikimedia.org/wiki/File:Ulf_Risnes_1419.jpg">CC BY 4.0</a>). Konsertbilde av Soldatnytt (<a href="https://commons.wikimedia.org/wiki/File:Postgirobygget_on_stage.jpg">CC BY 2.0</a>). Bildene er beskåret og fargejustert. Sie Gubba-foto fra siegubba.no. Flaskebilder fra pgb.vin og siegubbavin.no.</p></div></dialog>
 
 <script>
 const WINES={"tidlos": {"id": "tidlos", "a": "arne", "an": "Arne Hurlen", "n": "Tidløs", "t": "Hvitvin · 2024", "d": "Chardonnay", "dl": "Drue", "l": "Moldova", "p": "PGB Vin · Casa Vinicola Luca", "img": "img/vin-tidlos.webp", "c": "Lys gyllengul.", "s": "Fruktig aroma og smak av pære, fersken og melon, med florale toner og et hint av sitrus.", "i": "PGB Vin AS"}, "idyll": {"id": "idyll", "a": "arne", "an": "Arne Hurlen", "n": "Idyll", "t": "Musserende · Brut", "d": "Sauvignon Blanc, Fetească Regală, Viorica", "dl": "Druer", "l": "Moldova", "p": "PGB Vin · Casa Vinicola Luca", "img": "img/vin-idyll.webp?v=2", "c": "Lys strågul.", "s": "Frisk og fruktig, med sitrus og blomster i aromaen og kjølig frukt i smaken.", "i": "PGB Vin AS"}, "bohemen": {"id": "bohemen", "a": "arne", "an": "Arne Hurlen", "n": "Bohemen Leve", "t": "Rødvin · 2020", "d": "Pinot Noir, Băbească Neagră", "dl": "Druer", "l": "Moldova", "p": "PGB Vin · Casa Vinicola Luca", "img": "img/vin-bohemen-leve.webp", "soon": "Kommer", "c": "Dyp rød.", "s": "Mørke bær og vanilje med et hint av krydder. Lang og fruktig ettersmak.", "i": "PGB Vin AS"}, "oh-la-la-la": {"id": "oh-la-la-la", "a": "ulf", "an": "Ulf Risnes", "n": "Oh la la la", "t": "Rødvin", "d": "Kommer", "dl": "Druer", "l": "Frankrike (Bordeaux)", "p": "Kommer", "img": "img/vin-oh-la-la-la.webp?v=2", "soon": "Presenteres snart", "c": "", "s": "", "i": "Regala Vinimport AS"}, "finast-jenta": {"id": "finast-jenta", "a": "sie", "an": "Sie Gubba", "n": "Finast Jenta", "t": "Hvitvin", "d": "Chardonnay", "dl": "Drue", "l": "Moldova", "p": "Sie Gubba Vin", "img": "img/vin-finast-jenta.webp", "c": "Lys strågul.", "s": "Aroma av pære, aprikos og vanilje med et hint av bakekrydder. Myk munnfølelse med lette smørtoner. Lagret på fransk eik.", "i": "Regala Vinimport AS"}, "fjellrypa": {"id": "fjellrypa", "a": "sie", "an": "Sie Gubba", "n": "Fjellrypa", "t": "Rødvin", "d": "Pinot Noir", "dl": "Drue", "l": "Moldova", "p": "Sie Gubba Vin", "img": "img/vin-fjellrypa.webp", "c": "Granatrød.", "s": "Aroma av granateple, kirsebær, plomme og bringebær. Smak av sorte kirsebær og bringebær med et hint av tobakksblad og balansert syre.", "i": "Regala Vinimport AS"}, "villmark": {"id": "villmark", "a": "sie", "an": "Sie Gubba", "n": "Villmark", "t": "Rødvin", "d": "Cabernet Sauvignon, Merlot", "dl": "Druer", "l": "Moldova", "p": "Sie Gubba Vin", "img": "img/vin-villmark.webp", "c": "Mørk rubinrød.", "s": "Duft av kirsebær, rips og plomme med et hint av pepper. Rund og balansert med myke tanniner.", "i": "Regala Vinimport AS"}, "fantasi": {"id": "fantasi", "a": "sie", "an": "Sie Gubba", "n": "Fantasi", "t": "Musserende rosé · Extra Brut", "d": "Pinot Grigio", "dl": "Drue", "l": "Moldova", "p": "Sie Gubba Vin", "img": "img/vin-fantasi.webp", "c": "Lys rosa.", "s": "Duft av pære, aprikos og eple med blomstertoner. Frisk syre og ren avslutning.", "i": "Regala Vinimport AS"}};
@@ -428,6 +430,7 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();});
 });
 document.getElementById('aboutbtn').addEventListener('click',()=>document.getElementById('aboutdlg').showModal());
+document.getElementById('contactlink').addEventListener('click',e=>{e.preventDefault();document.getElementById('contactdlg').showModal();});
 
 /* etiketter som snur seg */
 const layer=document.getElementById('flip');
