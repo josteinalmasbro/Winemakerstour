@@ -9,7 +9,8 @@ export async function GET(request) {
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   try { url = new URL(url).href; } catch { return json({ error: 'Ugyldig lenke' }, { status: 400 }); }
   if (url.length > 400) return json({ error: 'Lenken er for lang' }, { status: 400 });
-  const q = QRCode.create(url, { errorCorrectionLevel: 'M' });
+  const ec = ['L', 'M', 'Q', 'H'].includes(new URL(request.url).searchParams.get('ec')) ? new URL(request.url).searchParams.get('ec') : 'M';
+  const q = QRCode.create(url, { errorCorrectionLevel: ec });
   const size = q.modules.size;
   let data = '';
   for (let i = 0; i < size * size; i++) data += q.modules.data[i] ? '1' : '0';

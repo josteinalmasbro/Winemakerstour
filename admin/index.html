@@ -42,6 +42,7 @@ input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-col
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .add{margin-top:4px}
 .savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:14px;align-items:center;justify-content:flex-end;padding:12px clamp(14px,4vw,32px);background:rgba(21,18,14,.96);border-top:1px solid var(--hair)}
+.savebar[hidden]{display:none}
 .savebar .status{margin-right:auto;font-size:.9rem;color:var(--mute)}
 .status.ok{color:var(--gold)}.status.err{color:var(--red)}
 .login{max-width:380px;margin:12vh auto 0;padding:28px;border:1px solid var(--hair);background:var(--cellar)}
@@ -87,6 +88,7 @@ td.when{color:var(--mute);white-space:nowrap}
       <button role="tab" aria-selected="false" data-tab="dates">Turnédatoer</button>
       <button role="tab" aria-selected="false" data-tab="subs">Nyhetsbrev</button>
       <button role="tab" aria-selected="false" data-tab="screens">Skjermer</button>
+      <button role="tab" aria-selected="false" data-tab="qr">QR-kode</button>
     </div>
 
     <section class="panel" id="panel-news">
@@ -149,7 +151,7 @@ td.when{color:var(--mute);white-space:nowrap}
       <div class="scr">
         <div class="card scr-ctl">
           <label>Format<select id="sc-format"><option value="land">Liggende 1920 × 1080</option><option value="port">Stående 1080 × 1920</option></select></label>
-          <label>Innhold<select id="sc-layout"><option value="tour">Turnéplan med alle datoer</option><option value="one">Én kveld (for hotellet)</option><option value="msg">Eget budskap</option></select></label>
+          <label>Innhold<select id="sc-layout"><option value="art">Artistene (skrå bilder)</option><option value="tour">Turnéplan med alle datoer</option><option value="one">Én kveld (for hotellet)</option><option value="msg">Eget budskap</option></select></label>
           <label id="sc-cityw">Kveld<select id="sc-city"></select></label>
           <label id="sc-hlw">Fremhev kveld<select id="sc-hl"><option value="">Ingen</option></select></label>
           <label>Overlinje<input id="sc-kicker" maxlength="80"></label>
@@ -163,6 +165,22 @@ td.when{color:var(--mute);white-space:nowrap}
           <p class="help" id="sc-msg" style="margin:8px 0 0"></p>
         </div>
         <div class="scr-prev"><canvas id="sc-canvas" width="1920" height="1080"></canvas></div>
+      </div>
+    </section>
+    <section class="panel" id="panel-qr" hidden>
+      <p class="help">Lag QR-koder til plakater, bordkort, skjermer og sosiale medier. Velg en lenke fra lista eller lim inn din egen.</p>
+      <div class="scr">
+        <div class="card scr-ctl">
+          <label>Hurtigvalg<select id="qr-pick"></select></label>
+          <label>Lenke<input id="qr-url" type="url" value="https://winemakerstour.no"></label>
+          <label>Farger<select id="qr-theme"><option value="dark">Sort på krem</option><option value="gold">Gull på sort</option><option value="white">Sort på hvitt (best til trykk)</option></select></label>
+          <label>Størrelse<select id="qr-size"><option value="1024">1024 px</option><option value="2048">2048 px (trykk)</option><option value="512">512 px</option></select></label>
+          <label><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--cream)"><input type="checkbox" id="qr-logo" checked style="width:auto;margin:0"> Vinglass-logo i midten</span></label>
+          <label>Tekst under (valgfritt)<input id="qr-caption" maxlength="40" placeholder="Kjøp billetter"></label>
+          <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="qr-png">Last ned PNG</button><button class="btn line small" type="button" id="qr-svg">Last ned SVG</button></div>
+          <p class="help" id="qr-msg" style="margin:8px 0 0;overflow-wrap:anywhere"></p>
+        </div>
+        <div class="scr-prev"><canvas id="qr-canvas" width="1024" height="1024" style="max-width:520px"></canvas></div>
       </div>
     </section>
   </div>
@@ -311,7 +329,7 @@ function scRange(ds){if(!ds.length)return'2027';const a=scPd(ds[0].date),b=scPd(
 function scOpen(){
   const ds=scDates();
   const opts=ds.map(d=>{const t=scPd(d.date);return `<option value="${esc(d.id)}">${t.getDate()}. ${SC_MONTHS[t.getMonth()]} – ${esc(d.city)}</option>`;}).join('');
-  $('#sc-city').innerHTML=opts;$('#sc-hl').innerHTML='<option value="">Ingen</option>'+opts;
+  $('#sc-city').innerHTML='<option value="">Hele turnéen</option>'+opts;$('#sc-hl').innerHTML='<option value="">Ingen</option>'+opts;
   if(!scInit){scInit=true;
     $('#sc-kicker').value='Norgesturné · '+scRange(ds);
     $('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';
@@ -348,11 +366,12 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
 async function scDraw(){
   const msg=$('#sc-msg');msg.textContent='';
   const port=$('#sc-format').value==='port',layout=$('#sc-layout').value;
-  if(layout==='one'){const cd=scDates().find(x=>x.id===$('#sc-city').value);const key=layout+'|'+(cd&&cd.id);
+  if(layout==='one'||layout==='art'){const cd=scDates().find(x=>x.id===$('#sc-city').value)||(layout==='one'?scDates()[0]:null);const key=layout+'|'+(cd?cd.id:'');
+    if(key!==scLastCity&&!cd){scLastCity=key;$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}
     if(cd&&key!==scLastCity){scLastCity=key;if(cd.ticketUrl){$('#sc-qr').value=cd.ticketUrl;$('#sc-qrlabel').value='Kjøp billetter';$('#sc-qrsmall').value='Skann koden og kjøp billetter · 18 år';}
       else{$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}}}
   else if(scLastCity){scLastCity='';$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}
-  $('#sc-cityw').hidden=layout!=='one';$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
+  $('#sc-cityw').hidden=layout!=='one'&&layout!=='art';$('#sc-bg').closest('label').hidden=layout==='art';$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
   const W=port?1080:1920,H=port?1920:1080;const c=$('#sc-canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
   await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','400 30px Jost','500 30px Jost'].map(f=>document.fonts.load(f))).catch(()=>{});
   let wm,bg,q;
@@ -360,6 +379,7 @@ async function scDraw(){
   const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
   try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
+  if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);return;}
   if(bg){ctx.save();ctx.filter='saturate(.85) sepia(.15) brightness(.85)';if(port)scCover(ctx,bg,0,0,W,H*.5,.3);else if(layout==='tour')scCover(ctx,bg,0,0,W*.62,H,.35);else scCover(ctx,bg,W*.3,0,W*.7,H,.3);ctx.restore();}
   const grad=(x0,y0,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,a])=>g.addColorStop(o,'rgba(13,11,10,'+a+')'));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};
   if(port){grad(0,0,0,H,[[0,.45],[.2,.3],[.4,.85],[.5,1],[1,1]]);}
@@ -393,15 +413,108 @@ async function scDraw(){
     else{head(96,170,888,'center',24);ctx.textAlign='center';ctx.fillStyle=SC.gold;ctx.font='500 104px "Cormorant Garamond"';let y=1080;scWrap(ctx,title,888).forEach(l=>{ctx.fillText(l,W/2,y);y+=108;});
       ctx.fillStyle=SC.cream;ctx.font='400 38px Jost';y+=20;scWrap(ctx,body,860).forEach(l=>{ctx.fillText(l,W/2,y);y+=58;});ctx.textAlign='left';scQrBlock(ctx,q,96,H-130-260,260,qo(48,30,22));}}
 }
+
+/* artistene i skrå paneler */
+const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'/img/sie-gubba.webp',name:'Sie Gubba',fx:.53,fy:.3,z:1.12,pfx:.53,pz:1.0}];
+function scFocus(ctx,img,x,y,w,h,fx,fy,z){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
+  let ix=x+w/2-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
+async function scDrawArt(ctx,W,H,port,wm,q){
+  const imgs=await Promise.all(SC_ART.map(a=>scLoad(a.src).catch(()=>null)));
+  const X0=port?60:780,X1=W+40,top=0,bot=port?1060:H,sk=port?70:95,gap=port?12:16;
+  const pw=(X1-X0+sk)/3;
+  SC_ART.forEach((a,i)=>{const xa=X0+i*pw+gap/2,xb=X0+(i+1)*pw-gap/2;
+    ctx.save();ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xb,top);ctx.lineTo(xb-sk,bot);ctx.lineTo(xa-sk,bot);ctx.closePath();ctx.clip();
+    ctx.fillStyle='#15120E';ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
+    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?a.pfx:a.fx,a.fy,port?a.pz:a.z);ctx.filter='none';}
+    const g=ctx.createLinearGradient(0,bot-(port?330:360),0,bot);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,.85)');ctx.fillStyle=g;ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
+    if(port){const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(13,11,10,.45)');g2.addColorStop(1,'rgba(13,11,10,0)');ctx.fillStyle=g2;ctx.fillRect(xa-sk,0,xb-xa+sk,220);}
+    ctx.restore();
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=14;ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${port?38:34}px "Cormorant Garamond"`;ctx.textAlign='center';
+    ctx.fillText(a.name,(xa+xb)/2-sk*.82,bot-(port?44:62));ctx.restore();});
+  if(port){const g=ctx.createLinearGradient(0,bot-120,0,bot+40);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,1)');ctx.fillStyle=g;ctx.fillRect(0,bot-120,W,160);}
+  const ds=scDates();const d=ds.find(x=>x.id===$('#sc-city').value);
+  const kicker=$('#sc-kicker').value.trim().toUpperCase();
+  const host=($('#sc-qr').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,''))||'winemakerstour.no';
+  const qo=(big,mid,small)=>({label:$('#sc-qrlabel').value,host,smallText:$('#sc-qrsmall').value,big,mid,small});
+  const L=port?96:96,CW=port?888:640,center=port;
+  const ax=center?W/2:L;
+  // innhold under logoen
+  const contentH=d?(port?250:220):(port?Math.ceil(ds.length/2)*58+40:ds.length*46+30);
+  let y;
+  if(port)y=bot+110;else y=Math.max(170,(H-(160+contentH+(q?260:0)))/2+40);
+  ctx.textBaseline='alphabetic';
+  // overlinje med strek
+  ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;
+  if(center){scSpaced(ctx,kicker,ax,y,port?6.6:5.7,'center');}
+  else{ctx.fillRect(L,y-7,46,1.5);scSpaced(ctx,kicker,L+62,y,5.7);}
+  let hh=0;if(wm){hh=CW*wm.naturalHeight/wm.naturalWidth;ctx.drawImage(wm,center?(W-CW)/2:L,y+26,CW,hh);}
+  y+=26+hh+(port?70:66);
+  ctx.textAlign=center?'center':'left';
+  if(d){const t=scPd(d.date);
+    ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,port?6.6:5.7,center?'center':'left');
+    ctx.textAlign=center?'center':'left';
+    ctx.fillStyle=SC.cream;ctx.font=`500 ${port?72:60}px "Cormorant Garamond"`;ctx.fillText(SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()],ax,y+(port?78:66));
+    ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${port?44:38}px "Cormorant Garamond"`;ctx.fillText(d.venue&&d.venue!=='Sted kommer'?d.venue:d.city,ax,y+(port?136:118));
+    y+=port?190:165;}
+  else{ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;scSpaced(ctx,((SC_NUM[ds.length]||ds.length)+(ds.length===1?' kveld':' kvelder')).toUpperCase(),ax,y,port?6.6:5.7,center?'center':'left');
+    ctx.textAlign='left';y+=port?60:48;
+    const rowF=port?34:28,cols=port?2:1,colW=port?380:CW,lh=port?58:46;
+    ds.forEach((r,i)=>{const t=scPd(r.date);const col=i%cols,row=Math.floor(i/cols);const x=(center?W/2-colW+30:L)+col*colW,yy=y+row*lh;
+      ctx.fillStyle=SC.gold;ctx.font=`400 ${rowF*.8}px Jost`;ctx.fillText(t.getDate()+'. '+SC_MONTHS[t.getMonth()],x,yy);
+      ctx.fillStyle=SC.cream;ctx.font=`500 ${rowF}px "Cormorant Garamond"`;ctx.fillText(r.city,x+rowF*4.4,yy);});
+    y+=Math.ceil(ds.length/cols)*lh+(port?10:6);}
+  ctx.textAlign='left';
+  if(q){if(port)scQrBlock(ctx,q,(W-CW)/2+40,Math.max(y+30,H-110-230),230,qo(46,28,21));else scQrBlock(ctx,q,L,Math.min(H-80-160,y+24),160,qo(36,23,18));}
+}
+
+/* ---------- QR-generator ---------- */
+const QR_THEMES={dark:{fg:'#0D0B0A',bg:'#F1E9DA'},gold:{fg:'#D3BF9B',bg:'#0D0B0A'},white:{fg:'#000000',bg:'#FFFFFF'}};
+const GLASS='M30.05,7.25 L69.95,7.25 C69.95,33.85 58.55,44.30 52.85,45.73 L52.85,86.58 C59.50,87.05 68.05,88.47 70.90,90.38 L70.90,92.75 L29.10,92.75 L29.10,90.38 C31.95,88.47 40.50,87.05 47.15,86.58 L47.15,45.73 C41.45,44.30 30.05,33.85 30.05,7.25 Z';
+let qrInit=false,qrData=null,qrT;
+function qrOpen(){
+  const picks=[['https://winemakerstour.no','Forsiden'],['https://winemakerstour.no/#turne','Turnéplanen'],['https://winemakerstour.no/#billetter','Billettsiden'],['https://winemakerstour.no/#vinkartet','Vinkartet']];
+  scDates().forEach(d=>{const t=scPd(d.date);if(d.ticketUrl)picks.push([d.ticketUrl,'Billetter '+d.city+' ('+t.getDate()+'. '+SC_MONTHS[t.getMonth()]+')']);});
+  $('#qr-pick').innerHTML='<option value="">Velg …</option>'+picks.map(([u,l])=>`<option value="${esc(u)}">${esc(l)}</option>`).join('');
+  if(!qrInit){qrInit=true;
+    $('#qr-pick').onchange=()=>{if($('#qr-pick').value){$('#qr-url').value=$('#qr-pick').value;const o=$('#qr-pick').selectedOptions[0].textContent;if(/^Billetter/.test(o))$('#qr-caption').value='Kjøp billetter';qrDraw();}};
+    ['#qr-url','#qr-theme','#qr-size','#qr-logo','#qr-caption'].forEach(id=>$(id).addEventListener('input',()=>{clearTimeout(qrT);qrT=setTimeout(qrDraw,250);}));
+    $('#qr-png').onclick=()=>qrSave('png');$('#qr-svg').onclick=()=>qrSave('svg');}
+  qrDraw();
+}
+async function qrFetch(){const url=$('#qr-url').value.trim();if(!url)throw new Error('Skriv inn en lenke.');
+  return api('/api/qr?ec='+($('#qr-logo').checked?'H':'M')+'&url='+encodeURIComponent(url));}
+function qrGeom(q){const quiet=4,n=q.size+quiet*2,cap=$('#qr-caption').value.trim();return {quiet,n,cap,capH:cap?n*.16:0};}
+async function qrDraw(){const m=$('#qr-msg');m.textContent='';
+  try{qrData=await qrFetch();}catch(e){m.textContent=e.message;return;}
+  const q=qrData,th=QR_THEMES[$('#qr-theme').value],S=+$('#qr-size').value,{quiet,n,cap,capH}=qrGeom(q);
+  const c=$('#qr-canvas');const cell=S/n;c.width=S;c.height=Math.round(S+capH*cell);const ctx=c.getContext('2d');
+  ctx.fillStyle=th.bg;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=th.fg;
+  for(let r=0;r<q.size;r++)for(let k=0;k<q.size;k++)if(q.data[r*q.size+k]==='1')ctx.fillRect(Math.floor((k+quiet)*cell),Math.floor((r+quiet)*cell),Math.ceil(cell),Math.ceil(cell));
+  if($('#qr-logo').checked){const b=q.size*.22*cell,cx=S/2,cy=S/2;ctx.fillStyle=th.bg;ctx.beginPath();ctx.arc(cx,cy,b*.62,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(cx-b/2,cy-b/2);ctx.scale(b/100,b/100);ctx.fillStyle=$('#qr-theme').value==='gold'?'#D3BF9B':($('#qr-theme').value==='white'?'#000':'#0D0B0A');ctx.fill(new Path2D(GLASS));ctx.restore();}
+  if(cap){await document.fonts.load('500 40px "Cormorant Garamond"').catch(()=>{});ctx.fillStyle=th.fg;ctx.textAlign='center';ctx.font=`500 ${Math.round(cell*2.6)}px "Cormorant Garamond"`;ctx.fillText(cap,S/2,S+capH*cell*.35);}
+  m.textContent='Lenke: '+q.url;}
+function qrName(ext){let h=($('#qr-url').value||'qr').replace(/^https?:\/\//,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,50);return 'qr-'+h+'.'+ext;}
+function qrDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);}
+async function qrSave(kind){await qrDraw();if(!qrData)return;
+  if(kind==='png'){$('#qr-canvas').toBlob(b=>qrDownload(b,qrName('png')),'image/png');return;}
+  const q=qrData,th=QR_THEMES[$('#qr-theme').value],{quiet,n,cap,capH}=qrGeom(q);let p='';
+  for(let r=0;r<q.size;r++)for(let k=0;k<q.size;k++)if(q.data[r*q.size+k]==='1')p+=`M${k+quiet} ${r+quiet}h1v1h-1z`;
+  let logo='';if($('#qr-logo').checked){const b=q.size*.22,cx=n/2,cy=n/2,col=$('#qr-theme').value==='gold'?'#D3BF9B':($('#qr-theme').value==='white'?'#000':'#0D0B0A');
+    logo=`<circle cx="${cx}" cy="${cy}" r="${b*.62}" fill="${th.bg}"/><path transform="translate(${cx-b/2} ${cy-b/2}) scale(${b/100})" d="${GLASS}" fill="${col}"/>`;}
+  const H=n+capH;const text=cap?`<text x="${n/2}" y="${n+capH*.35}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="500" font-size="2.6" fill="${th.fg}">${esc(cap)}</text>`:'';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${H}" shape-rendering="crispEdges"><rect width="${n}" height="${H}" fill="${th.bg}"/><path d="${p}" fill="${th.fg}"/>${logo}${text}</svg>`;
+  qrDownload(new Blob([svg],{type:'image/svg+xml'}),qrName('svg'));}
 async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
-  const lay={tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
+  const lay={art:'artister',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
   const name=`winemakers-tour-${lay}-${port?'staende-1080x1920':'liggende-1920x1080'}.${kind}`;
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);},kind==='png'?'image/png':'image/jpeg',.92);}
 
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
-  $('#savebar').hidden=b.dataset.tab==='subs'||b.dataset.tab==='screens';
+  $('#savebar').hidden=['subs','screens','qr'].includes(b.dataset.tab);
+  if(b.dataset.tab==='qr')qrOpen();
   if(b.dataset.tab==="screens")scOpen();
   if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
 });
