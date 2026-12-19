@@ -57,9 +57,17 @@ td.when{color:var(--mute);white-space:nowrap}
 .subhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .muted{color:var(--mute)}
 @media (max-width:620px){td.when{display:none}th.when{display:none}}
+.bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.bank figure{margin:0;border:1px solid var(--hair);background:var(--cellar);display:flex;flex-direction:column}
+.bank .th{height:170px;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+.bank .th img{max-width:100%;max-height:100%;object-fit:contain}
+.bank figcaption{padding:10px;font-size:.85rem;word-break:break-word}
+.bank figcaption small{display:block;color:var(--mute);font-size:.75rem;margin-top:2px}
+.bank .tools{padding:0 10px 10px;justify-content:flex-start}
 .scr{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
 .scr-ctl label{margin-top:10px}.scr-ctl label:first-child{margin-top:0}
 .scr-ctl label[hidden]{display:none}
+input[hidden],label[hidden]{display:none!important}
 .scr-prev{position:sticky;top:80px}
 .scr-prev canvas{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain;border:1px solid var(--hair);background:#000}
 @media (max-width:860px){.scr{grid-template-columns:1fr}.scr-prev{position:static}}
@@ -89,6 +97,7 @@ td.when{color:var(--mute);white-space:nowrap}
       <button role="tab" aria-selected="false" data-tab="subs">Nyhetsbrev</button>
       <button role="tab" aria-selected="false" data-tab="screens">Skjermer</button>
       <button role="tab" aria-selected="false" data-tab="qr">QR-kode</button>
+      <button role="tab" aria-selected="false" data-tab="bank">Bildebank</button>
     </div>
 
     <section class="panel" id="panel-news">
@@ -162,7 +171,8 @@ td.when{color:var(--mute);white-space:nowrap}
           <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
           <label>Fotokreditt (vises nederst i hjørnet)<input id="sc-credit" maxlength="160"></label>
           <label>Liten tekst ved QR-koden<input id="sc-qrsmall" maxlength="80"></label>
-          <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="sc-png">Last ned PNG</button><button class="btn line small" type="button" id="sc-jpg">Last ned JPG</button></div>
+          <label><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--cream)"><input type="checkbox" id="sc-noqr" style="width:auto;margin:0"> Uten QR-kode (mal – plassen står tom)</span></label>
+          <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="sc-png">Last ned PNG</button><button class="btn line small" type="button" id="sc-jpg">Last ned JPG</button><button class="btn line small" type="button" id="sc-bank">Lagre i bildebanken</button></div>
           <p class="help" id="sc-msg" style="margin:8px 0 0"></p>
         </div>
         <div class="scr-prev"><canvas id="sc-canvas" width="1920" height="1080"></canvas></div>
@@ -183,6 +193,12 @@ td.when{color:var(--mute);white-space:nowrap}
         </div>
         <div class="scr-prev"><canvas id="qr-canvas" width="1024" height="1024" style="max-width:520px"></canvas></div>
       </div>
+    </section>
+    <section class="panel" id="panel-bank" hidden>
+      <div class="subhead"><p class="help" style="margin:0">Felles bildebank for skjermmaler, plakater og bilder. Last opp her, eller lagre rett fra skjermgeneratoren.</p>
+        <div class="tools"><label class="btn small" style="display:inline-flex;margin:0;color:var(--ink)">Last opp<input type="file" id="bank-up" multiple accept="image/*,.pdf" hidden></label><button class="btn line small" type="button" id="bank-reload">Oppdater</button></div></div>
+      <p class="help" id="bank-msg"></p>
+      <div class="bank" id="bank-grid"></div>
     </section>
   </div>
   <div class="savebar" id="savebar">
@@ -336,7 +352,7 @@ function scOpen(){
     $('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';
     $('#sc-title').value='Vin, mat og intimkonsert';$('#sc-body').value='Arne Hurlen, Ulf Risnes og Sie Gubba på samme scene, med vinsmaking og treretters festmiddag.';
     document.querySelectorAll('.scr-ctl input,.scr-ctl select,.scr-ctl textarea').forEach(e=>e.addEventListener('input',()=>{clearTimeout(scT);scT=setTimeout(scDraw,200);}));
-    $('#sc-png').onclick=()=>scSave('png');$('#sc-jpg').onclick=()=>scSave('jpg');
+    $('#sc-png').onclick=()=>scSave('png');$('#sc-bank').onclick=scToBank;$('#sc-noqr').addEventListener('change',scDraw);$('#sc-jpg').onclick=()=>scSave('jpg');
   }
   scDraw();
 }
@@ -384,7 +400,7 @@ async function scDraw(){
   let wm,bg,q;
   try{wm=await scLoad('/img/wordmark.svg');}catch(e){}
   const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
-  try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}
+  if(!$('#sc-noqr').checked){try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}}
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
   scCreditAuto(layout);
   if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);scCreditDraw(ctx,W,H,port);return;}
@@ -450,9 +466,9 @@ async function scDrawArt(ctx,W,H,port,wm,q){
   const L=port?96:96,CW=port?888:640,center=port;
   const ax=center?W/2:L;
   // innhold under logoen
-  const contentH=d?(port?250:220):(port?Math.ceil(ds.length/2)*58+40:ds.length*46+30);
+  const reserve=!!q||$('#sc-noqr').checked;const contentH=d?(port?250:220):(port?Math.ceil(ds.length/2)*58+40:ds.length*46+30);
   let y;
-  if(port)y=bot+110;else y=Math.max(170,(H-(160+contentH+(q?260:0)))/2+40);
+  if(port)y=bot+110;else y=Math.max(170,(H-(160+contentH+(reserve?260:0)))/2+40);
   ctx.textBaseline='alphabetic';
   // overlinje med strek
   ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;
@@ -516,6 +532,29 @@ async function qrSave(kind){await qrDraw();if(!qrData)return;
   const H=n+capH;const text=cap?`<text x="${n/2}" y="${n+capH*.35}" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="500" font-size="2.6" fill="${th.fg}">${esc(cap)}</text>`:'';
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${H}" shape-rendering="crispEdges"><rect width="${n}" height="${H}" fill="${th.bg}"/><path d="${p}" fill="${th.fg}"/>${logo}${text}</svg>`;
   qrDownload(new Blob([svg],{type:'image/svg+xml'}),qrName('svg'));}
+
+/* ---------- bildebank ---------- */
+const fmtSize=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' kB';
+async function bankUpload(blob,name){const r=await fetch('/api/media',{method:'POST',credentials:'same-origin',headers:{'x-filename':encodeURIComponent(name),'content-type':blob.type||'application/octet-stream'},body:blob});
+  const j=await r.json().catch(()=>({}));if(r.status===401){showLogin();throw new Error('Ikke innlogget');}if(!r.ok)throw new Error(j.error||'Opplasting feilet');return j;}
+async function bankLoad(){const g=$('#bank-grid');g.replaceChildren();$('#bank-msg').textContent='Henter …';
+  try{const {items}=await api('/api/media',{cache:'no-store'});$('#bank-msg').textContent=items.length?items.length+' filer':'Bildebanken er tom.';
+    items.forEach(it=>{const f=document.createElement('figure');const isImg=/\.(jpe?g|png|webp|gif|svg)$/i.test(it.path);
+      const th=document.createElement('div');th.className='th';if(isImg){const im=document.createElement('img');im.loading='lazy';im.src='/api/media?path='+encodeURIComponent(it.path);im.alt='';th.append(im);}else{th.textContent='PDF';}
+      const cap=document.createElement('figcaption');cap.textContent=it.name;const sm=document.createElement('small');sm.textContent=fmtSize(it.size)+' · '+new Date(it.uploadedAt).toLocaleDateString('nb-NO',{day:'numeric',month:'short'});cap.append(sm);
+      const t=document.createElement('div');t.className='tools';const dl=document.createElement('a');dl.className='btn small';dl.textContent='Last ned';dl.href='/api/media?download=1&path='+encodeURIComponent(it.path);
+      const del=document.createElement('button');del.className='btn danger small';del.type='button';del.textContent='Slett';del.onclick=async()=>{if(!confirm('Slette '+it.name+'?'))return;await api('/api/media?path='+encodeURIComponent(it.path),{method:'DELETE'});bankLoad();};
+      t.append(dl,del);f.append(th,cap,t);g.append(f);});}
+  catch(e){$('#bank-msg').textContent=e.message;}}
+$('#bank-reload').onclick=bankLoad;
+$('#bank-up').onchange=async e=>{const files=[...e.target.files];e.target.value='';let ok=0;
+  for(const f of files){$('#bank-msg').textContent='Laster opp '+f.name+' …';if(f.size>4.4e6){alert(f.name+' er for stor (maks 4,4 MB).');continue;}try{await bankUpload(f,f.name);ok++;}catch(err){alert(f.name+': '+err.message);}}
+  bankLoad();};
+async function scToBank(){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
+  const lay={art:'artister',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];const city=($('#sc-city').selectedOptions[0]||{}).textContent||'';
+  const name=`skjerm-${lay}${$('#sc-layout').value!=='tour'&&$('#sc-city').value?'-'+city.split('–').pop().trim():''}${$('#sc-noqr').checked?'-mal':''}-${port?'1080x1920':'1920x1080'}.jpg`;
+  $('#sc-msg').textContent='Lagrer …';
+  c.toBlob(async b=>{try{await bankUpload(b,name);$('#sc-msg').textContent='Lagret i bildebanken som '+name+'.';}catch(e){$('#sc-msg').textContent=e.message;}},'image/jpeg',.92);}
 async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
   const lay={art:'artister',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
   const name=`winemakers-tour-${lay}-${port?'staende-1080x1920':'liggende-1920x1080'}.${kind}`;
@@ -524,7 +563,8 @@ async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
-  $('#savebar').hidden=['subs','screens','qr'].includes(b.dataset.tab);
+  $('#savebar').hidden=['subs','screens','qr','bank'].includes(b.dataset.tab);
+  if(b.dataset.tab==='bank')bankLoad();
   if(b.dataset.tab==='qr')qrOpen();
   if(b.dataset.tab==="screens")scOpen();
   if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
