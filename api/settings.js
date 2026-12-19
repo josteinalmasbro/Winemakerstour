@@ -27,6 +27,7 @@ export async function PUT(request) {
   const g = await ensureGroup(key);
   const s = await readSettings();
   await writeSettings({ ...s, mailerliteKey: key, mailerliteGroupId: g.id, mailerliteGroupName: g.name });
+  console.log('MailerLite koblet til, gruppe', g.name, g.id);
   return json(await status(), { headers: { 'cache-control': 'no-store' } });
 }
 

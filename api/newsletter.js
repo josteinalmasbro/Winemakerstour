@@ -58,10 +58,13 @@ export async function POST(request) {
     const id = camp.data && camp.data.id;
     if (body.send === true) {
       await ml(cfg.key, `/campaigns/${id}/schedule`, { method: 'POST', body: JSON.stringify({ delivery: 'instant' }) });
+      console.log('nyhetsbrev sendt', id, 'gruppe', g.name, 'aktive', g.active_count);
       return json({ id, status: 'sent', recipients: g.active_count });
     }
+    console.log('nyhetsbrev utkast', id);
     return json({ id, status: 'draft' });
   } catch (e) {
+    console.error('nyhetsbrev feilet', e.status, e.message);
     return json({ error: e.message }, { status: 400 });
   }
 }
