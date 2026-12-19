@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin – Winemakers Tour</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0D0B0A;--cellar:#15120E;--oak:#1E1913;--cream:#F1E9DA;--gold:#D3BF9B;--mute:#A3978A;--hair:rgba(211,191,155,.28);--red:#e0a28a;
+  --display:"Cormorant Garamond",Georgia,serif;--body:"Jost","Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--body);font-size:16px;line-height:1.5}
+a{color:var(--gold)}
+button,input,textarea,select{font:inherit;color:inherit}
+h1,h2{font-family:var(--display);font-weight:500;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:24px clamp(14px,4vw,32px) 120px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(14px,4vw,32px);border-bottom:1px solid var(--hair);position:sticky;top:0;background:rgba(13,11,10,.92);backdrop-filter:blur(8px);z-index:5}
+header h1{font-size:1.4rem;letter-spacing:.04em}
+header h1 small{font-family:var(--body);font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-left:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-weight:500;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;padding:.85em 1.4em;border:1px solid var(--gold);background:var(--gold);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn:hover{background:transparent;color:var(--gold)}
+.btn.line{background:transparent;color:var(--cream);border-color:var(--hair)}
+.btn.line:hover{border-color:var(--gold);color:var(--gold)}
+.btn.small{padding:.55em .9em;font-size:.66rem}
+.btn.danger{background:transparent;color:var(--red);border-color:rgba(224,162,138,.45)}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:6px;margin:6px 0 22px;border-bottom:1px solid var(--hair);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+.panel[hidden]{display:none}
+.help{color:var(--mute);font-size:.9rem;margin:0 0 18px}
+.card{border:1px solid var(--hair);background:var(--cellar);padding:16px;margin-bottom:14px}
+.card .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:12px}
+label{display:block;font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+input,textarea,select{display:block;width:100%;margin-top:6px;background:var(--ink);border:1px solid var(--hair);padding:.65em .75em;font-size:.98rem;letter-spacing:0;text-transform:none}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.add{margin-top:4px}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:14px;align-items:center;justify-content:flex-end;padding:12px clamp(14px,4vw,32px);background:rgba(21,18,14,.96);border-top:1px solid var(--hair)}
+.savebar .status{margin-right:auto;font-size:.9rem;color:var(--mute)}
+.status.ok{color:var(--gold)}.status.err{color:var(--red)}
+.login{max-width:380px;margin:12vh auto 0;padding:28px;border:1px solid var(--hair);background:var(--cellar)}
+.login h2{font-size:2rem;margin-bottom:6px}
+.login form{display:grid;gap:14px;margin-top:18px}
+.login .err{color:var(--red);min-height:1.2em;font-size:.9rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500}
+td.when{color:var(--mute);white-space:nowrap}
+.count{font-family:var(--display);font-size:2.6rem;color:var(--gold);line-height:1}
+.subhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.muted{color:var(--mute)}
+@media (max-width:620px){td.when{display:none}th.when{display:none}}
+</style>
+</head>
+<body>
+
+<section id="loginview" class="login" hidden>
+  <h2>Admin</h2>
+  <p class="muted">Logg inn for å oppdatere nyheter og turnédatoer på winemakerstour.no.</p>
+  <form id="loginform">
+    <label>Passord<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Logg inn</button>
+    <p class="err" id="loginerr" role="alert"></p>
+  </form>
+</section>
+
+<div id="appview" hidden>
+  <header>
+    <h1>Winemakers Tour <small>Admin</small></h1>
+    <div class="tools"><a class="btn line small" href="/" target="_blank" rel="noopener">Se nettsiden</a><button class="btn line small" id="logout" type="button">Logg ut</button></div>
+  </header>
+  <div class="wrap">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="news">Nyheter</button>
+      <button role="tab" aria-selected="false" data-tab="dates">Turnédatoer</button>
+      <button role="tab" aria-selected="false" data-tab="subs">Nyhetsbrev</button>
+    </div>
+
+    <section class="panel" id="panel-news">
+      <p class="help">Den øverste nyheten vises på forsiden. Resten ligger under «Alle nyheter». Legger du inn en lenke, får nyheten en knapp, for eksempel «Kjøp billetter».</p>
+      <div id="newslist"></div>
+      <button class="btn line add" type="button" id="addnews">+ Ny nyhet</button>
+    </section>
+
+    <section class="panel" id="panel-dates" hidden>
+      <p class="help">Datoene sorteres automatisk. Legger du inn en billettlenke, får byen en «Kjøp billetter»-knapp på turnésiden og på billettsiden. Antall kvelder og teksten «Turneen starter …» oppdateres av seg selv.</p>
+      <div id="datelist"></div>
+      <button class="btn line add" type="button" id="adddate">+ Ny dato</button>
+    </section>
+
+    <section class="panel" id="panel-subs" hidden>
+      <div class="subhead">
+        <div><div class="count" id="subcount">–</div><div class="muted">påmeldte til nyhetsbrevet</div></div>
+        <div class="tools"><button class="btn line small" type="button" id="reloadsubs">Oppdater</button><a class="btn small" href="/api/subscribers?format=csv">Last ned liste (CSV)</a></div>
+      </div>
+      <p class="help">CSV-filen kan importeres i et nyhetsbrevverktøy som MailerLite, Brevo eller Mailchimp når dere skal sende ut. Fjern folk her hvis de ber om å bli meldt av.</p>
+      <table><thead><tr><th>E-post</th><th>Navn</th><th class="when">Påmeldt</th><th></th></tr></thead><tbody id="subrows"></tbody></table>
+    </section>
+  </div>
+  <div class="savebar" id="savebar">
+    <span class="status" id="status">Ingen endringer</span>
+    <button class="btn" type="button" id="save">Lagre og publiser</button>
+  </div>
+</div>
+
+<template id="tpl-news">
+  <div class="card">
+    <div class="row"><label>Dato<input type="date" data-k="date"></label><label style="grid-column:span 2">Overskrift<input type="text" data-k="title" maxlength="160" required></label></div>
+    <label>Tekst<textarea data-k="text" maxlength="4000"></textarea></label>
+    <div class="row" style="margin-top:12px"><label style="grid-column:span 2">Lenke (valgfritt)<input type="url" data-k="linkUrl" placeholder="https://"></label><label>Tekst på knappen<input type="text" data-k="linkLabel" placeholder="Kjøp billetter" maxlength="60"></label></div>
+    <div class="tools"><button class="btn line small" type="button" data-act="up">↑ Flytt opp</button><button class="btn line small" type="button" data-act="down">↓ Flytt ned</button><button class="btn danger small" type="button" data-act="del">Slett</button></div>
+  </div>
+</template>
+
+<template id="tpl-date">
+  <div class="card">
+    <div class="row"><label>Dato<input type="date" data-k="date" required></label><label>By<input type="text" data-k="city" maxlength="60" required></label><label>Sted / tekst<input type="text" data-k="venue" maxlength="140" placeholder="Sted kommer"></label></div>
+    <div class="row"><label style="grid-column:span 2">Billettlenke (Tickster)<input type="url" data-k="ticketUrl" placeholder="https://"></label><label>Status<select data-k="status"><option value="">Vanlig</option><option value="fa-billetter">Få billetter igjen</option><option value="utsolgt">Utsolgt</option></select></label></div>
+    <div class="tools"><button class="btn danger small" type="button" data-act="del">Slett</button></div>
+  </div>
+</template>
+
+<script>
+const $=s=>document.querySelector(s);
+let content={news:[],dates:[]},dirty=false;
+const status=(t,c='')=>{const s=$('#status');s.textContent=t;s.className='status '+c;};
+const mark=()=>{dirty=true;status('Ulagrede endringer – trykk «Lagre og publiser»');};
+const uid=()=>'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+
+function bindCard(card,item,list,rerender){
+  card.querySelectorAll('[data-k]').forEach(inp=>{inp.value=item[inp.dataset.k]||'';inp.addEventListener('input',()=>{item[inp.dataset.k]=inp.value;mark();});});
+  card.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{
+    const i=list.indexOf(item);
+    if(b.dataset.act==='del'){if(!confirm('Slette denne?'))return;list.splice(i,1);}
+    if(b.dataset.act==='up'&&i>0){list.splice(i,1);list.splice(i-1,0,item);}
+    if(b.dataset.act==='down'&&i<list.length-1){list.splice(i,1);list.splice(i+1,0,item);}
+    mark();rerender();
+  }));
+}
+function renderNews(){const box=$('#newslist');box.replaceChildren();content.news.forEach(n=>{const c=$('#tpl-news').content.firstElementChild.cloneNode(true);bindCard(c,n,content.news,renderNews);box.append(c);});}
+function renderDates(){const box=$('#datelist');box.replaceChildren();content.dates.forEach(d=>{const c=$('#tpl-date').content.firstElementChild.cloneNode(true);bindCard(c,d,content.dates,renderDates);box.append(c);});}
+$('#addnews').onclick=()=>{content.news.unshift({id:uid(),date:today(),title:'',text:'',linkUrl:'',linkLabel:''});renderNews();mark();$('#newslist input[data-k=title]').focus();};
+$('#adddate').onclick=()=>{content.dates.push({id:uid(),date:'',city:'',venue:'',ticketUrl:'',status:''});renderDates();mark();};
+
+async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});if(r.status===401){showLogin();throw new Error('Ikke innlogget');}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Noe gikk galt');return j;}
+async function load(){content=await api('/api/content?fresh=1',{cache:'no-store'});renderNews();renderDates();dirty=false;status('Alt er lagret',content.updatedAt?'ok':'');}
+$('#save').onclick=async()=>{
+  for(const n of content.news){if(!n.title.trim()){alert('En nyhet mangler overskrift.');return;}}
+  for(const d of content.dates){if(!d.date||!d.city.trim()){alert('En turnédato mangler dato eller by.');return;}}
+  $('#save').disabled=true;status('Lagrer …');
+  try{content=await api('/api/content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(content)});renderNews();renderDates();dirty=false;status('Lagret og publisert. Nettsiden er oppdatert innen et halvt minutt.','ok');}
+  catch(e){status('Kunne ikke lagre: '+e.message,'err');}
+  finally{$('#save').disabled=false;}
+};
+async function loadSubs(){
+  const rows=$('#subrows');rows.replaceChildren();
+  const {subscribers}=await api('/api/subscribers',{cache:'no-store'});
+  $('#subcount').textContent=subscribers.length;
+  subscribers.forEach(s=>{const tr=document.createElement('tr');
+    const td=(t,c)=>{const e=document.createElement('td');if(c)e.className=c;e.textContent=t;return e;};
+    const when=s.createdAt?new Date(s.createdAt).toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}):'';
+    const del=document.createElement('td');const b=document.createElement('button');b.className='btn danger small';b.textContent='Fjern';b.onclick=async()=>{if(!confirm('Fjerne '+s.email+' fra nyhetsbrevet?'))return;await api('/api/subscribers?email='+encodeURIComponent(s.email),{method:'DELETE'});loadSubs();};del.append(b);
+    tr.append(td(s.email),td(s.name||''),td(when,'when'),del);rows.append(tr);});
+  if(!subscribers.length){const tr=document.createElement('tr');const t=document.createElement('td');t.colSpan=4;t.className='muted';t.textContent='Ingen påmeldte ennå.';tr.append(t);rows.append(tr);}
+}
+$('#reloadsubs').onclick=loadSubs;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
+  $('#savebar').hidden=b.dataset.tab==='subs';
+  if(b.dataset.tab==='subs')loadSubs().catch(e=>alert(e.message));
+});
+function showLogin(){$('#appview').hidden=true;$('#loginview').hidden=false;$('#loginform input').focus();}
+async function showApp(){$('#loginview').hidden=true;$('#appview').hidden=false;await load();}
+$('#loginform').onsubmit=async e=>{e.preventDefault();$('#loginerr').textContent='';
+  try{await api('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:e.target.password.value})});e.target.reset();showApp();}
+  catch(err){$('#loginerr').textContent=err.message==='Ikke innlogget'?'Feil passord':err.message;showLogin();}
+};
+$('#logout').onclick=async()=>{await fetch('/api/login',{method:'DELETE'});showLogin();};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+fetch('/api/login',{cache:'no-store'}).then(r=>r.json()).then(j=>j.loggedIn?showApp():showLogin()).catch(showLogin);
+</script>
+</body>
+</html>
