@@ -160,6 +160,7 @@ td.when{color:var(--mute);white-space:nowrap}
           <label>Bakgrunn<select id="sc-bg"><option value="/img/skjerm/arne-konsert.jpg">Arne på scenen</option><option value="/img/skjerm/konsertsal.jpg">Konsertsal</option><option value="/img/skjerm/sie-gubba-band.jpg">Sie Gubba – bandbilde</option><option value="/img/skjerm/sie-gubba-bred.jpg">Sie Gubba – bredt</option><option value="/img/skjerm/arne-portrett.jpg">Arne – portrett</option><option value="/img/scene.webp">Konsertbilde (gammelt)</option><option value="/img/ulf-risnes.webp">Ulf Risnes</option><option value="">Ingen bilde</option></select></label>
           <label>QR-lenke<input id="sc-qr" type="url"></label>
           <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
+          <label>Fotokreditt (vises nederst i hjørnet)<input id="sc-credit" maxlength="160"></label>
           <label>Liten tekst ved QR-koden<input id="sc-qrsmall" maxlength="80"></label>
           <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="sc-png">Last ned PNG</button><button class="btn line small" type="button" id="sc-jpg">Last ned JPG</button></div>
           <p class="help" id="sc-msg" style="margin:8px 0 0"></p>
@@ -363,6 +364,12 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
     let s2=sub;while(ctx.measureText(s2).width>w-(cx-x)-10&&s2.length>10)s2=s2.slice(0,-2);if(s2!==sub)s2=s2.trim()+'…';
     scSpaced(ctx,s2,cx,ty+rowH*.5+f.sub*1.55,f.sub*.06);});
   const by=y+rows.length*rowH;ctx.beginPath();ctx.moveTo(x,by+.5);ctx.lineTo(x+w,by+.5);ctx.stroke();}
+
+const SC_CREDITS={'/img/scene.webp':'Foto: Soldatnytt (CC BY 2.0)','/img/ulf-risnes.webp':'Foto: Stein Langørgen (CC BY 4.0)','/img/sie-gubba.webp':'Foto: siegubba.no','/img/arne-hurlen.webp':'Foto: Dmitry Valberg (CC BY 2.0)'};
+let scCreditKey=null;
+function scCreditAuto(layout){const key=layout==='art'?'art':$('#sc-bg').value;if(key===scCreditKey)return;scCreditKey=key;
+  $('#sc-credit').value=key==='art'?'Foto: '+SC_ART.map(a=>a.credit).join(' · '):(SC_CREDITS[key]||'');}
+function scCreditDraw(ctx,W,H,port){const t=$('#sc-credit').value.trim();if(!t)return;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(163,151,138,.75)';ctx.font=`400 ${port?15:14}px Jost`;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t,W-(port?28:28),H-(port?24:20));ctx.restore();}
 async function scDraw(){
   const msg=$('#sc-msg');msg.textContent='';
   const port=$('#sc-format').value==='port',layout=$('#sc-layout').value;
@@ -379,7 +386,8 @@ async function scDraw(){
   const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
   try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
-  if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);return;}
+  scCreditAuto(layout);
+  if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);scCreditDraw(ctx,W,H,port);return;}
   if(bg){ctx.save();ctx.filter='saturate(.85) sepia(.15) brightness(.85)';if(port)scCover(ctx,bg,0,0,W,H*.5,.3);else if(layout==='tour')scCover(ctx,bg,0,0,W*.62,H,.35);else scCover(ctx,bg,W*.3,0,W*.7,H,.3);ctx.restore();}
   const grad=(x0,y0,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,a])=>g.addColorStop(o,'rgba(13,11,10,'+a+')'));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};
   if(port){grad(0,0,0,H,[[0,.45],[.2,.3],[.4,.85],[.5,1],[1,1]]);}
@@ -391,7 +399,7 @@ async function scDraw(){
   const qo=(big,mid,small)=>({label:$('#sc-qrlabel').value,host,smallText:$('#sc-qrsmall').value,big,mid,small});
   const head=(x,y,w,align,k)=>{ctx.textBaseline='alphabetic';ctx.fillStyle=SC.gold;ctx.font=`500 ${k}px Jost`;const ax=align==='center'?x+w/2:x;scSpaced(ctx,kicker.toUpperCase(),ax,y,k*.3,align);
     let hh=0;if(wm){const ww=w;hh=ww*wm.naturalHeight/wm.naturalWidth;ctx.drawImage(wm,x,y+k*1.2,ww,hh);}
-    ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${k*2.2}px "Cormorant Garamond"`;ctx.textAlign=align==='center'?'center':'left';ctx.fillText('Arne Hurlen · Ulf Risnes · Sie Gubba',ax,y+k*1.2+hh+k*2.7);ctx.textAlign='left';return y+k*1.2+hh+k*2.7;};
+    ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${k*2.2}px "Cormorant Garamond"`;ctx.textAlign=align==='center'?'center':'left';ctx.fillText('Postgirobygget · Tre Små Kinesere · Sie Gubba',ax,y+k*1.2+hh+k*2.7);ctx.textAlign='left';return y+k*1.2+hh+k*2.7;};
   if(layout==='tour'){const hl=$('#sc-hl').value;const n=ds.length;const lbl=(SC_NUM[n]||n)+(n===1?' kveld':' kvelder');
     if(!port){const end=head(120,300,780,'left',22);scQrBlock(ctx,q,120,Math.max(end+80,600),200,qo(40,26,20));
       const rx=1030,rw=770,rh=Math.min(143,(H-260)/Math.max(n,1));ctx.fillStyle=SC.gold;ctx.font='500 22px Jost';scSpaced(ctx,lbl.toUpperCase(),rx,175,6.6);
@@ -412,10 +420,11 @@ async function scDraw(){
       ctx.fillStyle=SC.cream;ctx.font='400 34px Jost';y+=10;scWrap(ctx,body,1000).forEach(l=>{ctx.fillText(l,120,y);y+=52;});scQrBlock(ctx,q,120,H-90-180,180,qo(38,24,19));}
     else{head(96,170,888,'center',24);ctx.textAlign='center';ctx.fillStyle=SC.gold;ctx.font='500 104px "Cormorant Garamond"';let y=1080;scWrap(ctx,title,888).forEach(l=>{ctx.fillText(l,W/2,y);y+=108;});
       ctx.fillStyle=SC.cream;ctx.font='400 38px Jost';y+=20;scWrap(ctx,body,860).forEach(l=>{ctx.fillText(l,W/2,y);y+=58;});ctx.textAlign='left';scQrBlock(ctx,q,96,H-130-260,260,qo(48,30,22));}}
+  scCreditDraw(ctx,W,H,port);
 }
 
 /* artistene i skrå paneler */
-const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'/img/sie-gubba.webp',name:'Sie Gubba',fx:.53,fy:.3,z:1.12,pfx:.53,pz:1.0}];
+const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',band:'Postgirobygget',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',band:'Tre Små Kinesere',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'/img/sie-gubba.webp',name:'Petter Øien & Magne Almås',band:'Sie Gubba',credit:'siegubba.no',fx:.53,fy:.3,z:1.12,pfx:.53,pz:1.0}];
 function scFocus(ctx,img,x,y,w,h,fx,fy,z){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
   let ix=x+w/2-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
 async function scDrawArt(ctx,W,H,port,wm,q){
@@ -429,8 +438,10 @@ async function scDrawArt(ctx,W,H,port,wm,q){
     const g=ctx.createLinearGradient(0,bot-(port?330:360),0,bot);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,.85)');ctx.fillStyle=g;ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
     if(port){const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(13,11,10,.45)');g2.addColorStop(1,'rgba(13,11,10,0)');ctx.fillStyle=g2;ctx.fillRect(xa-sk,0,xb-xa+sk,220);}
     ctx.restore();
-    ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=14;ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${port?38:34}px "Cormorant Garamond"`;ctx.textAlign='center';
-    ctx.fillText(a.name,(xa+xb)/2-sk*.82,bot-(port?44:62));ctx.restore();});
+    let nx=(xa+xb)/2-sk*.82;const ny=bot-(port?70:84);
+    ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=14;ctx.textAlign='center';
+    
+    ctx.fillStyle=SC.gold;let fs=port?15:14,maxw=(xb-xa)-24,nm=a.name.toUpperCase();const wOf=()=>{ctx.font=`500 ${fs}px Jost`;return ctx.measureText(nm).width+nm.length*fs*.22;};while(wOf()>maxw&&fs>9)fs-=.5;const nx2=Math.min(nx,W-wOf()/2-20);ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${port?42:38}px "Cormorant Garamond"`;ctx.fillText(a.band,nx2,ny);ctx.fillStyle=SC.gold;ctx.font=`500 ${fs}px Jost`;scSpaced(ctx,nm,nx2,ny+(port?34:30),fs*.22,'center');ctx.restore();});
   if(port){const g=ctx.createLinearGradient(0,bot-120,0,bot+40);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,1)');ctx.fillStyle=g;ctx.fillRect(0,bot-120,W,160);}
   const ds=scDates();const d=ds.find(x=>x.id===$('#sc-city').value);
   const kicker=$('#sc-kicker').value.trim().toUpperCase();
