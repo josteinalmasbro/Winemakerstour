@@ -304,7 +304,7 @@ const SC_DAYS=['Søndag','Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag
 const SC_NUM=['Ingen','Én','To','Tre','Fire','Fem','Seks','Sju','Åtte','Ni','Ti','Elleve','Tolv'];
 const scPd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
 const scImg={};const scLoad=src=>scImg[src]||(scImg[src]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet '+src));i.src=src;}));
-let scQr=null,scQrUrl='',scInit=false,scT;
+let scQr=null,scQrUrl='',scInit=false,scT,scLastCity='';
 const SC={gold:'#D3BF9B',ink:'#0D0B0A',cream:'#F1E9DA',mute:'#A3978A',line:'rgba(211,191,155,.35)'};
 const scDates=()=>(content.dates||[]).filter(d=>d.date&&d.city).slice().sort((a,b)=>a.date.localeCompare(b.date));
 function scRange(ds){if(!ds.length)return'2027';const a=scPd(ds[0].date),b=scPd(ds[ds.length-1].date);const ma=SC_MONTHS[a.getMonth()],mb=SC_MONTHS[b.getMonth()];return (ma===mb?ma:ma+' – '+mb)+' '+b.getFullYear();}
@@ -348,6 +348,10 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
 async function scDraw(){
   const msg=$('#sc-msg');msg.textContent='';
   const port=$('#sc-format').value==='port',layout=$('#sc-layout').value;
+  if(layout==='one'){const cd=scDates().find(x=>x.id===$('#sc-city').value);const key=layout+'|'+(cd&&cd.id);
+    if(cd&&key!==scLastCity){scLastCity=key;if(cd.ticketUrl){$('#sc-qr').value=cd.ticketUrl;$('#sc-qrlabel').value='Kjøp billetter';$('#sc-qrsmall').value='Skann koden og kjøp billetter · 18 år';}
+      else{$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}}}
+  else if(scLastCity){scLastCity='';$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}
   $('#sc-cityw').hidden=layout!=='one';$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
   const W=port?1080:1920,H=port?1920:1080;const c=$('#sc-canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
   await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','400 30px Jost','500 30px Jost'].map(f=>document.fonts.load(f))).catch(()=>{});
