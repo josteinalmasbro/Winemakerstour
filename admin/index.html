@@ -195,7 +195,7 @@ $('#save').onclick=async()=>{
   finally{$('#save').disabled=false;}
 };
 const STATUS={active:'Aktiv',unsubscribed:'Meldt av',unconfirmed:'Ikke bekreftet',bounced:'Ugyldig',junk:'Søppel'};
-let mlActive=null;
+let mlActive=null,mlOn=false;
 function subRow(email,name,when,st){const tr=document.createElement('tr');const td=(t,c)=>{const e=document.createElement('td');if(c)e.className=c;e.textContent=t;return e;};tr.append(td(email),td(name||''),td(when,'when'),td(st));return tr;}
 const fmtWhen=v=>{if(!v)return'';const d=new Date(/^\d{4}-\d\d-\d\d \d/.test(v)?v.replace(' ','T')+'Z':v);return isNaN(d)?'':d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'});};
 async function loadSubs(){
@@ -217,7 +217,7 @@ async function loadSubs(){
 $('#reloadsubs').onclick=()=>loadSubs().catch(e=>alert(e.message));
 function showML(st){const m=st.mailerlite;
   $('#mlstatus').textContent=m.connected?('Koblet til. Nye påmeldte legges rett i gruppen «'+(m.groupName||'Winemakers Tour')+'». Nøkkel '+m.keyHint+(m.fromEnv?' (fra Vercel)':'')+'.'):'Ikke koblet til ennå. Påmeldte lagres på nettsiden til MailerLite er koblet til.';
-  $('#mlconnect').hidden=m.connected;$('#mltools').hidden=!m.connected;$('#mloff').hidden=m.fromEnv;$('#mlchange').hidden=m.fromEnv;$('#nlnew').hidden=!m.connected;}
+  $('#mlconnect').hidden=m.connected;$('#mltools').hidden=!m.connected;$('#mloff').hidden=m.fromEnv;$('#mlchange').hidden=m.fromEnv;mlOn=m.connected;}
 async function loadML(){showML(await api('/api/settings',{cache:'no-store'}));}
 $('#mlsave').onclick=async()=>{const k=$('#mlkey').value.trim();$('#mlmsg').textContent='Kobler til …';
   try{showML(await api('/api/settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({mailerliteKey:k})}));$('#mlkey').value='';$('#mlmsg').textContent='Koblet til MailerLite.';loadSubs();}
@@ -260,6 +260,7 @@ let nlT;$('#nlform').addEventListener('input',()=>{clearTimeout(nlT);nlT=setTime
 $('#nlclose').onclick=()=>{$('#composer').hidden=true;};
 async function nlGo(send){nlRead();const m=$('#nlmsg');
   if(!nl.subject.trim()||!nl.text.trim()){m.textContent='Fyll inn emne og tekst først.';return;}
+  if(!mlOn){m.textContent='Koble til MailerLite først (boksen under). Teksten din er lagret på denne enheten så lenge.';$('#mlkey')&&$('#mlconnect').scrollIntoView({behavior:'smooth'});return;}
   if(send&&!confirm('Sende «'+nl.subject+'» til '+(mlActive!=null?mlActive+' abonnenter':'alle abonnentene')+' nå? Dette kan ikke angres.'))return;
   $('#nldraft').disabled=$('#nlsend').disabled=true;m.textContent=send?'Sender …':'Lagrer …';
   try{const r=await api('/api/newsletter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({subject:nl.subject.trim(),html:nlHtml(nl),send})});
