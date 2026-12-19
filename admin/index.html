@@ -56,6 +56,12 @@ td.when{color:var(--mute);white-space:nowrap}
 .subhead{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .muted{color:var(--mute)}
 @media (max-width:620px){td.when{display:none}th.when{display:none}}
+.scr{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
+.scr-ctl label{margin-top:10px}.scr-ctl label:first-child{margin-top:0}
+.scr-ctl label[hidden]{display:none}
+.scr-prev{position:sticky;top:80px}
+.scr-prev canvas{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain;border:1px solid var(--hair);background:#000}
+@media (max-width:860px){.scr{grid-template-columns:1fr}.scr-prev{position:static}}
 </style>
 </head>
 <body>
@@ -80,6 +86,7 @@ td.when{color:var(--mute);white-space:nowrap}
       <button role="tab" aria-selected="true" data-tab="news">Nyheter</button>
       <button role="tab" aria-selected="false" data-tab="dates">Turnédatoer</button>
       <button role="tab" aria-selected="false" data-tab="subs">Nyhetsbrev</button>
+      <button role="tab" aria-selected="false" data-tab="screens">Skjermer</button>
     </div>
 
     <section class="panel" id="panel-news">
@@ -136,6 +143,27 @@ td.when{color:var(--mute);white-space:nowrap}
       <p class="help" id="sublistinfo"></p>
       <table><thead><tr><th>E-post</th><th>Navn</th><th class="when">Påmeldt</th><th>Status</th></tr></thead><tbody id="subrows"></tbody></table>
       <p class="help" style="margin-top:14px">Reservekopi: alle påmeldinger lagres også på nettsiden. <a href="/api/subscribers?format=csv">Last ned som CSV</a>.</p>
+    </section>
+    <section class="panel" id="panel-screens" hidden>
+      <p class="help">Lag bilder til infoskjermer hos hotellene. Turnédatoene hentes fra fanen «Turnédatoer», så bildet er alltid oppdatert. Last ned og send filen til hotellet.</p>
+      <div class="scr">
+        <div class="card scr-ctl">
+          <label>Format<select id="sc-format"><option value="land">Liggende 1920 × 1080</option><option value="port">Stående 1080 × 1920</option></select></label>
+          <label>Innhold<select id="sc-layout"><option value="tour">Turnéplan med alle datoer</option><option value="one">Én kveld (for hotellet)</option><option value="msg">Eget budskap</option></select></label>
+          <label id="sc-cityw">Kveld<select id="sc-city"></select></label>
+          <label id="sc-hlw">Fremhev kveld<select id="sc-hl"><option value="">Ingen</option></select></label>
+          <label>Overlinje<input id="sc-kicker" maxlength="80"></label>
+          <label id="sc-titlew">Overskrift<input id="sc-title" maxlength="80"></label>
+          <label id="sc-bodyw">Tekst<textarea id="sc-body" maxlength="400" style="min-height:90px"></textarea></label>
+          <label>Bakgrunn<select id="sc-bg"><option value="/img/skjerm/arne-konsert.jpg">Arne på scenen</option><option value="/img/skjerm/konsertsal.jpg">Konsertsal</option><option value="/img/skjerm/sie-gubba-band.jpg">Sie Gubba – bandbilde</option><option value="/img/skjerm/sie-gubba-bred.jpg">Sie Gubba – bredt</option><option value="/img/skjerm/arne-portrett.jpg">Arne – portrett</option><option value="/img/scene.webp">Konsertbilde (gammelt)</option><option value="/img/ulf-risnes.webp">Ulf Risnes</option><option value="">Ingen bilde</option></select></label>
+          <label>QR-lenke<input id="sc-qr" type="url"></label>
+          <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
+          <label>Liten tekst ved QR-koden<input id="sc-qrsmall" maxlength="80"></label>
+          <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="sc-png">Last ned PNG</button><button class="btn line small" type="button" id="sc-jpg">Last ned JPG</button></div>
+          <p class="help" id="sc-msg" style="margin:8px 0 0"></p>
+        </div>
+        <div class="scr-prev"><canvas id="sc-canvas" width="1920" height="1080"></canvas></div>
+      </div>
     </section>
   </div>
   <div class="savebar" id="savebar">
@@ -269,10 +297,108 @@ async function nlGo(send){nlRead();const m=$('#nlmsg');
   catch(e){m.textContent=e.message;}
   $('#nldraft').disabled=$('#nlsend').disabled=false;}
 $('#nldraft').onclick=()=>nlGo(false);$('#nlsend').onclick=()=>nlGo(true);
+
+/* ---------- skjermgenerator ---------- */
+const SC_MONTHS=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+const SC_DAYS=['Søndag','Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag'];
+const SC_NUM=['Ingen','Én','To','Tre','Fire','Fem','Seks','Sju','Åtte','Ni','Ti','Elleve','Tolv'];
+const scPd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const scImg={};const scLoad=src=>scImg[src]||(scImg[src]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet '+src));i.src=src;}));
+let scQr=null,scQrUrl='',scInit=false,scT;
+const SC={gold:'#D3BF9B',ink:'#0D0B0A',cream:'#F1E9DA',mute:'#A3978A',line:'rgba(211,191,155,.35)'};
+const scDates=()=>(content.dates||[]).filter(d=>d.date&&d.city).slice().sort((a,b)=>a.date.localeCompare(b.date));
+function scRange(ds){if(!ds.length)return'2027';const a=scPd(ds[0].date),b=scPd(ds[ds.length-1].date);const ma=SC_MONTHS[a.getMonth()],mb=SC_MONTHS[b.getMonth()];return (ma===mb?ma:ma+' – '+mb)+' '+b.getFullYear();}
+function scOpen(){
+  const ds=scDates();
+  const opts=ds.map(d=>{const t=scPd(d.date);return `<option value="${esc(d.id)}">${t.getDate()}. ${SC_MONTHS[t.getMonth()]} – ${esc(d.city)}</option>`;}).join('');
+  $('#sc-city').innerHTML=opts;$('#sc-hl').innerHTML='<option value="">Ingen</option>'+opts;
+  if(!scInit){scInit=true;
+    $('#sc-kicker').value='Norgesturné · '+scRange(ds);
+    $('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';
+    $('#sc-title').value='Vin, mat og intimkonsert';$('#sc-body').value='Arne Hurlen, Ulf Risnes og Sie Gubba på samme scene, med vinsmaking og treretters festmiddag.';
+    document.querySelectorAll('.scr-ctl input,.scr-ctl select,.scr-ctl textarea').forEach(e=>e.addEventListener('input',()=>{clearTimeout(scT);scT=setTimeout(scDraw,200);}));
+    $('#sc-png').onclick=()=>scSave('png');$('#sc-jpg').onclick=()=>scSave('jpg');
+  }
+  scDraw();
+}
+function scCover(ctx,img,x,y,w,h,posY=.35){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);const iw=img.naturalWidth*s,ih=img.naturalHeight*s;ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)*posY,iw,ih);}
+function scSpaced(ctx,text,x,y,sp,align='left'){const chars=[...text];let w=0;chars.forEach(c=>w+=ctx.measureText(c).width+sp);w-=sp;let cx=align==='center'?x-w/2:align==='right'?x-w:x;const a=ctx.textAlign;ctx.textAlign='left';chars.forEach(c=>{ctx.fillText(c,cx,y);cx+=ctx.measureText(c).width+sp;});ctx.textAlign=a;return w;}
+function scWrap(ctx,text,maxW){const out=[];String(text||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;});out.push(line);});return out;}
+async function scQrGet(url){if(!url)return null;if(url===scQrUrl&&scQr)return scQr;scQr=await api('/api/qr?url='+encodeURIComponent(url));scQrUrl=url;return scQr;}
+function scDrawQr(ctx,q,x,y,size){ctx.save();ctx.shadowBlur=0;ctx.shadowColor='transparent';const pad=size*.07;ctx.fillStyle=SC.cream;ctx.fillRect(x,y,size,size);const cell=(size-pad*2)/q.size;ctx.fillStyle=SC.ink;for(let r=0;r<q.size;r++)for(let c=0;c<q.size;c++)if(q.data[r*q.size+c]==='1')ctx.fillRect(Math.floor(x+pad+c*cell),Math.floor(y+pad+r*cell),Math.ceil(cell),Math.ceil(cell));ctx.restore();}
+function scQrBlock(ctx,q,x,y,size,o){if(!q)return;scDrawQr(ctx,q,x,y,size);const tx=x+size+size*.17;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillStyle=SC.cream;ctx.font=`500 ${o.big}px "Cormorant Garamond"`;ctx.fillText(o.label,tx,y+size*.42);
+  ctx.fillStyle=SC.gold;ctx.font=`400 ${o.mid}px Jost`;scSpaced(ctx,o.host,tx,y+size*.42+o.mid*1.35,o.mid*.12);
+  ctx.fillStyle=SC.mute;ctx.font=`400 ${o.small}px Jost`;scSpaced(ctx,o.smallText,tx,y+size*.42+o.mid*1.35+o.small*1.8,o.small*.06);}
+function scRows(ctx,rows,x,y,w,rowH,f,hl){
+  ctx.strokeStyle=SC.line;ctx.lineWidth=1.5;
+  rows.forEach((d,i)=>{const ty=y+i*rowH;const t=scPd(d.date);const on=hl&&d.id===hl;
+    if(on){ctx.fillStyle='rgba(211,191,155,.12)';ctx.fillRect(x,ty,w,rowH);ctx.fillStyle=SC.gold;ctx.fillRect(x,ty,6,rowH);}
+    ctx.beginPath();ctx.moveTo(x,ty+.5);ctx.lineTo(x+w,ty+.5);ctx.stroke();
+    const px=x+(on?f.num*.45:0);
+    ctx.fillStyle=SC.gold;ctx.font=`400 ${f.num}px Jost`;ctx.textBaseline='alphabetic';ctx.fillText(String(t.getDate()),px,ty+rowH*.56);
+    ctx.font=`500 ${f.mon}px Jost`;scSpaced(ctx,SC_MONTHS[t.getMonth()].toUpperCase(),px+2,ty+rowH*.56+f.mon*1.9,f.mon*.28);
+    const cx=px+f.num*2.2;
+    ctx.fillStyle=SC.cream;ctx.font=`500 ${f.city}px "Cormorant Garamond"`;ctx.fillText(d.city,cx,ty+rowH*.5);
+    ctx.fillStyle=on?SC.gold:SC.mute;ctx.font=`400 ${f.sub}px Jost`;
+    const sub=SC_DAYS[t.getDay()]+' · '+(d.venue||'Sted kommer')+(on?'  ·  Her hos oss':'');
+    let s2=sub;while(ctx.measureText(s2).width>w-(cx-x)-10&&s2.length>10)s2=s2.slice(0,-2);if(s2!==sub)s2=s2.trim()+'…';
+    scSpaced(ctx,s2,cx,ty+rowH*.5+f.sub*1.55,f.sub*.06);});
+  const by=y+rows.length*rowH;ctx.beginPath();ctx.moveTo(x,by+.5);ctx.lineTo(x+w,by+.5);ctx.stroke();}
+async function scDraw(){
+  const msg=$('#sc-msg');msg.textContent='';
+  const port=$('#sc-format').value==='port',layout=$('#sc-layout').value;
+  $('#sc-cityw').hidden=layout!=='one';$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
+  const W=port?1080:1920,H=port?1920:1080;const c=$('#sc-canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','400 30px Jost','500 30px Jost'].map(f=>document.fonts.load(f))).catch(()=>{});
+  let wm,bg,q;
+  try{wm=await scLoad('/img/wordmark.svg');}catch(e){}
+  const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
+  try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}
+  ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
+  if(bg){ctx.save();ctx.filter='saturate(.85) sepia(.15) brightness(.85)';if(port)scCover(ctx,bg,0,0,W,H*.5,.3);else if(layout==='tour')scCover(ctx,bg,0,0,W*.62,H,.35);else scCover(ctx,bg,W*.3,0,W*.7,H,.3);ctx.restore();}
+  const grad=(x0,y0,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,a])=>g.addColorStop(o,'rgba(13,11,10,'+a+')'));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};
+  if(port){grad(0,0,0,H,[[0,.45],[.2,.3],[.4,.85],[.5,1],[1,1]]);}
+  else if(layout==='tour'){grad(0,0,W,0,[[0,.5],[.36,.45],[.5,.88],[.62,1],[1,1]]);grad(0,0,0,H,[[0,.35],[.3,0],[.7,0],[1,.6]]);}
+  else{grad(0,0,W,0,[[0,1],[.3,.97],[.5,.55],[.75,.2],[1,.15]]);grad(0,0,0,H,[[.6,0],[1,.55]]);}
+  ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=16;
+  const ds=scDates();const kicker=$('#sc-kicker').value.trim();
+  const host=($('#sc-qr').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,''))||'winemakerstour.no';
+  const qo=(big,mid,small)=>({label:$('#sc-qrlabel').value,host,smallText:$('#sc-qrsmall').value,big,mid,small});
+  const head=(x,y,w,align,k)=>{ctx.textBaseline='alphabetic';ctx.fillStyle=SC.gold;ctx.font=`500 ${k}px Jost`;const ax=align==='center'?x+w/2:x;scSpaced(ctx,kicker.toUpperCase(),ax,y,k*.3,align);
+    let hh=0;if(wm){const ww=w;hh=ww*wm.naturalHeight/wm.naturalWidth;ctx.drawImage(wm,x,y+k*1.2,ww,hh);}
+    ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${k*2.2}px "Cormorant Garamond"`;ctx.textAlign=align==='center'?'center':'left';ctx.fillText('Arne Hurlen · Ulf Risnes · Sie Gubba',ax,y+k*1.2+hh+k*2.7);ctx.textAlign='left';return y+k*1.2+hh+k*2.7;};
+  if(layout==='tour'){const hl=$('#sc-hl').value;const n=ds.length;const lbl=(SC_NUM[n]||n)+(n===1?' kveld':' kvelder');
+    if(!port){const end=head(120,300,780,'left',22);scQrBlock(ctx,q,120,Math.max(end+80,600),200,qo(40,26,20));
+      const rx=1030,rw=770,rh=Math.min(143,(H-260)/Math.max(n,1));ctx.fillStyle=SC.gold;ctx.font='500 22px Jost';scSpaced(ctx,lbl.toUpperCase(),rx,175,6.6);
+      scRows(ctx,ds,rx,(H-rh*n)/2+40,rw,rh,{num:66,mon:16,city:46,sub:21},hl);}
+    else{head(96,158,888,'center',24);ctx.fillStyle=SC.gold;ctx.font='500 22px Jost';scSpaced(ctx,lbl.toUpperCase(),96,570,6.6);
+      const rh=Math.min(165,(1500-620)/Math.max(n,1));scRows(ctx,ds,96,602,888,rh,{num:76,mon:18,city:54,sub:24},hl);scQrBlock(ctx,q,96,H-120-240,240,qo(46,30,22));}}
+  else if(layout==='one'){const d=ds.find(x=>x.id===$('#sc-city').value)||ds[0];if(!d){msg.textContent='Legg inn turnédatoer først.';return;}
+    const t=scPd(d.date);const when=SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()]+' '+t.getFullYear();
+    const block=(x,y,w,align,s)=>{const ax=align==='center'?x+w/2:x;ctx.textAlign=align==='center'?'center':'left';
+      ctx.fillStyle=SC.gold;ctx.font=`500 ${s*.42}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,s*.42*.3,align);
+      ctx.fillStyle=SC.cream;ctx.font=`500 ${s*1.9}px "Cormorant Garamond"`;ctx.textAlign=align==='center'?'center':'left';ctx.fillText(when,ax,y+s*2.1);
+      ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${s*1.1}px "Cormorant Garamond"`;ctx.fillText((d.venue||d.city)+(d.venue&&!d.venue.includes(d.city)?', '+d.city:''),ax,y+s*3.5);
+      ctx.fillStyle=SC.cream;ctx.font=`400 ${s*.62}px Jost`;scWrap(ctx,'Vinsmaking, treretters festmiddag og intimkonsert der alle artistene deler scenen.',w).forEach((l,i)=>ctx.fillText(l,ax,y+s*4.7+i*s*.95));ctx.textAlign='left';};
+    if(!port){const end=head(120,170,860,'left',22);block(120,end+100,980,'left',44);scQrBlock(ctx,q,120,H-90-180,180,qo(38,24,19));}
+    else{head(96,170,888,'center',24);block(96,1060,888,'center',56);scQrBlock(ctx,q,96,H-130-260,260,qo(48,30,22));}}
+  else{const title=$('#sc-title').value,body=$('#sc-body').value;
+    if(!port){const end=head(120,170,820,'left',22);ctx.fillStyle=SC.gold;ctx.font='500 96px "Cormorant Garamond"';let y=end+150;scWrap(ctx,title,1300).forEach(l=>{ctx.fillText(l,120,y);y+=100;});
+      ctx.fillStyle=SC.cream;ctx.font='400 34px Jost';y+=10;scWrap(ctx,body,1000).forEach(l=>{ctx.fillText(l,120,y);y+=52;});scQrBlock(ctx,q,120,H-90-180,180,qo(38,24,19));}
+    else{head(96,170,888,'center',24);ctx.textAlign='center';ctx.fillStyle=SC.gold;ctx.font='500 104px "Cormorant Garamond"';let y=1080;scWrap(ctx,title,888).forEach(l=>{ctx.fillText(l,W/2,y);y+=108;});
+      ctx.fillStyle=SC.cream;ctx.font='400 38px Jost';y+=20;scWrap(ctx,body,860).forEach(l=>{ctx.fillText(l,W/2,y);y+=58;});ctx.textAlign='left';scQrBlock(ctx,q,96,H-130-260,260,qo(48,30,22));}}
+}
+async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
+  const lay={tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
+  const name=`winemakers-tour-${lay}-${port?'staende-1080x1920':'liggende-1920x1080'}.${kind}`;
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);},kind==='png'?'image/png':'image/jpeg',.92);}
+
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
-  $('#savebar').hidden=b.dataset.tab==='subs';
+  $('#savebar').hidden=b.dataset.tab==='subs'||b.dataset.tab==='screens';
+  if(b.dataset.tab==="screens")scOpen();
   if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
 });
 function showLogin(){$('#appview').hidden=true;$('#loginview').hidden=false;$('#loginform input').focus();}

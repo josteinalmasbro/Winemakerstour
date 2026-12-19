@@ -10,9 +10,9 @@ export const DEFAULT_CONTENT = {
     {
       id: 'tonsberg-billetter',
       date: '2026-12-19',
-      title: 'Billettene til Tønsberg slippes i dag',
-      text: 'Billettsalget til kvelden på Quality Hotel Tønsberg onsdag 7. april åpner i dag. Billettene selges via Tickster, og lenken kommer her så snart salget er i gang.',
-      linkUrl: '',
+      title: 'Billettene til Tønsberg er ute',
+      text: 'Billettsalget til kvelden på Quality Hotel Tønsberg onsdag 7. april er i gang. Billettene selges via Tickster.',
+      linkUrl: 'https://www.tickster.com/no/nb/events/db8ltz0e4j3lba6',
       linkLabel: 'Kjøp billetter'
     }
   ],
@@ -20,7 +20,7 @@ export const DEFAULT_CONTENT = {
     { id: 'trondheim', date: '2027-03-04', city: 'Trondheim', venue: 'Sted kommer', ticketUrl: '', status: '' },
     { id: 'bodo', date: '2027-03-17', city: 'Bodø', venue: 'Lokasjon og billetter kommer i januar 2027', ticketUrl: '', status: '' },
     { id: 'tromso', date: '2027-03-18', city: 'Tromsø', venue: 'Clarion Hotel The Edge', ticketUrl: '', status: '' },
-    { id: 'tonsberg', date: '2027-04-07', city: 'Tønsberg', venue: 'Quality Hotel Tønsberg', ticketUrl: '', status: '' },
+    { id: 'tonsberg', date: '2027-04-07', city: 'Tønsberg', venue: 'Quality Hotel Tønsberg', ticketUrl: 'https://www.tickster.com/no/nb/events/db8ltz0e4j3lba6', status: '' },
     { id: 'drammen', date: '2027-04-08', city: 'Drammen', venue: 'Quality Hotel River Station', ticketUrl: '', status: '' }
   ],
   updatedAt: null
