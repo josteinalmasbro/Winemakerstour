@@ -159,14 +159,15 @@ input[hidden],label[hidden]{display:none!important}
       <p class="help">Lag bilder til infoskjermer hos hotellene. Turnédatoene hentes fra fanen «Turnédatoer», så bildet er alltid oppdatert. Last ned og send filen til hotellet.</p>
       <div class="scr">
         <div class="card scr-ctl">
-          <label>Format<select id="sc-format"><option value="land">Liggende 1920 × 1080</option><option value="port">Stående 1080 × 1920</option></select></label>
-          <label>Innhold<select id="sc-layout"><option value="art">Artistene (skrå bilder)</option><option value="tour">Turnéplan med alle datoer</option><option value="one">Én kveld (for hotellet)</option><option value="msg">Eget budskap</option></select></label>
+          <label>Format<select id="sc-format"><option value="land">Liggende 1920 × 1080</option><option value="port">Stående 1080 × 1920</option><option value="a4">Plakat A4 stående (2480 × 3508)</option><option value="sq">Kvadrat 1080 × 1080 (sosiale medier)</option></select></label>
+          <label>Innhold<select id="sc-layout"><option value="art">Artistene (skrå bilder)</option><option value="circ">Portretter i sirkler</option><option value="labels">Etiketter (som på nettsiden)</option><option value="tour">Turnéplan med alle datoer</option><option value="one">Én kveld (for hotellet)</option><option value="msg">Eget budskap</option></select></label>
           <label id="sc-cityw">Kveld<select id="sc-city"></select></label>
           <label id="sc-hlw">Fremhev kveld<select id="sc-hl"><option value="">Ingen</option></select></label>
           <label>Overlinje<input id="sc-kicker" maxlength="80"></label>
           <label id="sc-titlew">Overskrift<input id="sc-title" maxlength="80"></label>
           <label id="sc-bodyw">Tekst<textarea id="sc-body" maxlength="400" style="min-height:90px"></textarea></label>
-          <label>Bakgrunn<select id="sc-bg"><option value="/img/skjerm/arne-konsert.jpg">Arne på scenen</option><option value="/img/skjerm/konsertsal.jpg">Konsertsal</option><option value="/img/skjerm/sie-gubba-band.jpg">Sie Gubba – bandbilde</option><option value="/img/skjerm/sie-gubba-bred.jpg">Sie Gubba – bredt</option><option value="/img/skjerm/arne-portrett.jpg">Arne – portrett</option><option value="/img/scene.webp">Konsertbilde (gammelt)</option><option value="/img/ulf-risnes.webp">Ulf Risnes</option><option value="">Ingen bilde</option></select></label>
+          <label>Bakgrunn<select id="sc-bg"><option value="/img/skjerm/sie-gubba-band.jpg">Sie Gubba – bandbilde</option><option value="/img/skjerm/sie-gubba-bred.jpg">Sie Gubba – bredt</option><option value="/img/skjerm/arne-portrett.jpg">Arne – portrett</option><option value="/img/ulf-risnes.webp">Ulf Risnes</option><option value="">Ingen bilde</option></select></label>
+          <div id="sc-imgsw"><label>Bilde – Postgirobygget / Arne<select id="sc-img0"></select></label><label>Bilde – Tre Små Kinesere / Ulf<select id="sc-img1"></select></label><label>Bilde – Sie Gubba<select id="sc-img2"></select></label></div>
           <label>QR-lenke<input id="sc-qr" type="url"></label>
           <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
           <label>Fotokreditt (vises nederst i hjørnet)<input id="sc-credit" maxlength="160"></label>
@@ -197,6 +198,12 @@ input[hidden],label[hidden]{display:none!important}
     <section class="panel" id="panel-bank" hidden>
       <div class="subhead"><p class="help" style="margin:0">Felles bildebank for skjermmaler, plakater og bilder. Last opp her, eller lagre rett fra skjermgeneratoren.</p>
         <div class="tools"><label class="btn small" style="display:inline-flex;margin:0;color:var(--ink)">Last opp<input type="file" id="bank-up" multiple accept="image/*,.pdf" hidden></label><button class="btn line small" type="button" id="bank-reload">Oppdater</button></div></div>
+      <details class="cbox" id="cm-box" style="border:1px solid var(--hair);padding:12px 14px;margin:10px 0 16px">
+        <summary style="cursor:pointer">Finn fritt lisensierte bilder (Wikimedia Commons)</summary>
+        <p class="help">Søk f.eks. «Arne Hurlen», «Ulf Risnes», «Postgirobygget», «Tre Små Kinesere» eller «Sie Gubba». Bildene er fritt lisensiert, men krever fotokreditt – den lagres automatisk og kommer med i skjermgeneratoren. Sjekk alltid lisensen før bruk på trykk.</p>
+        <form id="cm-form" style="display:flex;gap:8px;flex-wrap:wrap"><input id="cm-q" placeholder="Søkeord" style="flex:1;min-width:180px"><button class="btn small">Søk</button></form>
+        <p class="help" id="cm-msg"></p><div class="bank" id="cm-grid"></div>
+      </details>
       <p class="help" id="bank-msg"></p>
       <div class="bank" id="bank-grid"></div>
     </section>
@@ -344,6 +351,7 @@ const SC={gold:'#D3BF9B',ink:'#0D0B0A',cream:'#F1E9DA',mute:'#A3978A',line:'rgba
 const scDates=()=>(content.dates||[]).filter(d=>d.date&&d.city).slice().sort((a,b)=>a.date.localeCompare(b.date));
 function scRange(ds){if(!ds.length)return'2027';const a=scPd(ds[0].date),b=scPd(ds[ds.length-1].date);const ma=SC_MONTHS[a.getMonth()],mb=SC_MONTHS[b.getMonth()];return (ma===mb?ma:ma+' – '+mb)+' '+b.getFullYear();}
 function scOpen(){
+  scFillImgs().then(()=>{scCreditKey=null;scDraw();});
   const ds=scDates();
   const opts=ds.map(d=>{const t=scPd(d.date);return `<option value="${esc(d.id)}">${t.getDate()}. ${SC_MONTHS[t.getMonth()]} – ${esc(d.city)}</option>`;}).join('');
   $('#sc-city').innerHTML='<option value="">Hele turnéen</option>'+opts;$('#sc-hl').innerHTML='<option value="">Ingen</option>'+opts;
@@ -351,6 +359,7 @@ function scOpen(){
     $('#sc-kicker').value='Norgesturné · '+scRange(ds);
     $('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';
     $('#sc-title').value='Vin, mat og intimkonsert';$('#sc-body').value='Arne Hurlen, Ulf Risnes og Sie Gubba på samme scene, med vinsmaking og treretters festmiddag.';
+    [0,1,2].forEach(i=>{const el=$('#sc-img'+i);if(!el.options.length)el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.label)}</option>`).join('');});
     document.querySelectorAll('.scr-ctl input,.scr-ctl select,.scr-ctl textarea').forEach(e=>e.addEventListener('input',()=>{clearTimeout(scT);scT=setTimeout(scDraw,200);}));
     $('#sc-png').onclick=()=>scSave('png');$('#sc-bank').onclick=scToBank;$('#sc-noqr').addEventListener('change',scDraw);$('#sc-jpg').onclick=()=>scSave('jpg');
   }
@@ -381,21 +390,42 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
     scSpaced(ctx,s2,cx,ty+rowH*.5+f.sub*1.55,f.sub*.06);});
   const by=y+rows.length*rowH;ctx.beginPath();ctx.moveTo(x,by+.5);ctx.lineTo(x+w,by+.5);ctx.stroke();}
 
+const SC_IMGS=[
+  [{src:'/img/arne-hurlen.webp',label:'Arne synger (nettsiden)',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2},
+   {src:'/img/skjerm/arne-portrett.jpg',label:'Arne – portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.25},
+   {src:'/img/arne-skisse.webp',label:'Arne – tegning',credit:'',fx:.5,fy:.35,z:1,pfx:.5,pz:1,cfx:.47,cfy:.38,cz:1.25}],
+  [{src:'/img/ulf-risnes.webp',label:'Ulf synger (nettsiden)',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
+  [{src:'/img/sie-gubba.webp',label:'Sie Gubba (nettsiden)',credit:'siegubba.no',fx:.53,fy:.3,z:1.12,pfx:.53,pz:1,cfx:.53,cfy:.22,cz:1.9},
+   {src:'/img/skjerm/sie-gubba-band.jpg',label:'Sie Gubba – bandbilde',credit:'',fx:.55,fy:.3,z:1.1,pfx:.55,pz:1,cfx:.55,cfy:.22,cz:1.7},
+   {src:'/img/skjerm/sie-gubba-bred.jpg',label:'Sie Gubba – bredt',credit:'',fx:.5,fy:.4,z:1,pfx:.5,pz:1,cfx:.5,cfy:.42,cz:1.6}]];
+let scBank=[];
+function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
+  return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
+async function scFillImgs(){try{scBank=(await api('/api/media',{cache:'no-store'})).items.filter(x=>/\.(jpe?g|png|webp)$/i.test(x.path)&&!/^skjerm-/.test(x.name));}catch(e){scBank=[];}
+  const bankOpts=scBank.map(x=>`<option value="/api/media?path=${encodeURIComponent(x.path)}">Bildebank: ${esc(x.name)}</option>`).join('');
+  [0,1,2].forEach(i=>{const el=$('#sc-img'+i);const cur=el.value;el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.label)}</option>`).join('')+bankOpts;if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;});
+  const bg=$('#sc-bg');const curb=bg.value;bg.querySelectorAll('option[data-bank]').forEach(o=>o.remove());
+  scBank.forEach(x=>{const o=document.createElement('option');o.dataset.bank='1';o.value='/api/media?path='+encodeURIComponent(x.path);o.textContent='Bildebank: '+x.name;bg.insertBefore(o,bg.querySelector('option[value=""]'));});
+  if(curb)bg.value=curb;}
 const SC_CREDITS={'/img/scene.webp':'Foto: Soldatnytt (CC BY 2.0)','/img/ulf-risnes.webp':'Foto: Stein Langørgen (CC BY 4.0)','/img/sie-gubba.webp':'Foto: siegubba.no','/img/arne-hurlen.webp':'Foto: Dmitry Valberg (CC BY 2.0)'};
 let scCreditKey=null;
-function scCreditAuto(layout){const key=layout==='art'?'art':$('#sc-bg').value;if(key===scCreditKey)return;scCreditKey=key;
-  $('#sc-credit').value=key==='art'?'Foto: '+SC_ART.map(a=>a.credit).join(' · '):(SC_CREDITS[key]||'');}
-function scCreditDraw(ctx,W,H,port){const t=$('#sc-credit').value.trim();if(!t)return;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(163,151,138,.75)';ctx.font=`400 ${port?15:14}px Jost`;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t,W-(port?28:28),H-(port?24:20));ctx.restore();}
+function scCreditAuto(layout){const multi=['art','circ','labels'].includes(layout);const imgs=multi?scArtImgs():null;const key=multi?'m|'+imgs.map(x=>x.src).join('|'):$('#sc-bg').value;if(key===scCreditKey)return;scCreditKey=key;
+  if(multi){const cs=[...new Set(imgs.map(x=>x.credit).filter(Boolean))];$('#sc-credit').value=cs.length?'Foto: '+cs.join(' · '):'';return;}
+  const b=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===key);$('#sc-credit').value=b?(b.credit||''):(SC_CREDITS[key]||'');}
+function scCreditDraw(ctx,W,H,port){const t=$('#sc-credit').value.trim();if(!t)return;const sc=Math.min(W,H)/1080;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(163,151,138,.75)';ctx.font=`400 ${Math.round((port?15:14)*Math.max(1,sc))}px Jost`;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t,W-28*Math.max(1,sc),H-22*Math.max(1,sc));ctx.restore();}
 async function scDraw(){
   const msg=$('#sc-msg');msg.textContent='';
-  const port=$('#sc-format').value==='port',layout=$('#sc-layout').value;
-  if(layout==='one'||layout==='art'){const cd=scDates().find(x=>x.id===$('#sc-city').value)||(layout==='one'?scDates()[0]:null);const key=layout+'|'+(cd?cd.id:'');
+  let fmt=$('#sc-format').value,layout=$('#sc-layout').value;
+  if((fmt==='a4'||fmt==='sq')&&!['circ','labels'].includes(layout)){$('#sc-layout').value=layout='circ';msg.textContent='Plakat og kvadrat finnes for «Portretter i sirkler» og «Etiketter».';}
+  const port=fmt!=='land';
+  if(['one','art','circ','labels'].includes(layout)){const cd=scDates().find(x=>x.id===$('#sc-city').value)||(layout==='one'?scDates()[0]:null);const key=layout+'|'+(cd?cd.id:'');
     if(key!==scLastCity&&!cd){scLastCity=key;$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}
     if(cd&&key!==scLastCity){scLastCity=key;if(cd.ticketUrl){$('#sc-qr').value=cd.ticketUrl;$('#sc-qrlabel').value='Kjøp billetter';$('#sc-qrsmall').value='Skann koden og kjøp billetter · 18 år';}
       else{$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}}}
   else if(scLastCity){scLastCity='';$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value='Skann koden og velg din kveld · 18 år';}
-  $('#sc-cityw').hidden=layout!=='one'&&layout!=='art';$('#sc-bg').closest('label').hidden=layout==='art';$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
-  const W=port?1080:1920,H=port?1920:1080;const c=$('#sc-canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  const multi=['art','circ','labels'].includes(layout);
+  $('#sc-cityw').hidden=!(layout==='one'||multi);$('#sc-bg').closest('label').hidden=multi;$('#sc-imgsw').hidden=!multi;$('#sc-hlw').hidden=layout!=='tour';$('#sc-titlew').hidden=layout!=='msg';$('#sc-bodyw').hidden=layout!=='msg';
+  const SZ={land:[1920,1080],port:[1080,1920],a4:[2480,3508],sq:[1080,1080]}[fmt];const W=SZ[0],H=SZ[1];const c=$('#sc-canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
   await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','400 30px Jost','500 30px Jost'].map(f=>document.fonts.load(f))).catch(()=>{});
   let wm,bg,q;
   try{wm=await scLoad('/img/wordmark.svg');}catch(e){}
@@ -404,6 +434,7 @@ async function scDraw(){
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
   scCreditAuto(layout);
   if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);scCreditDraw(ctx,W,H,port);return;}
+  if(layout==='circ'||layout==='labels'){await scDrawCards(ctx,W,H,layout,wm,q);scCreditDraw(ctx,W,H,port);return;}
   if(bg){ctx.save();ctx.filter='saturate(.85) sepia(.15) brightness(.85)';if(port)scCover(ctx,bg,0,0,W,H*.5,.3);else if(layout==='tour')scCover(ctx,bg,0,0,W*.62,H,.35);else scCover(ctx,bg,W*.3,0,W*.7,H,.3);ctx.restore();}
   const grad=(x0,y0,x1,y1,stops)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,a])=>g.addColorStop(o,'rgba(13,11,10,'+a+')'));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);};
   if(port){grad(0,0,0,H,[[0,.45],[.2,.3],[.4,.85],[.5,1],[1,1]]);}
@@ -444,13 +475,13 @@ const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',band:'Postgirobygg
 function scFocus(ctx,img,x,y,w,h,fx,fy,z){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
   let ix=x+w/2-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
 async function scDrawArt(ctx,W,H,port,wm,q){
-  const imgs=await Promise.all(SC_ART.map(a=>scLoad(a.src).catch(()=>null)));
+  const sel=scArtImgs();const imgs=await Promise.all(sel.map(a=>scLoad(a.src).catch(()=>null)));
   const X0=port?60:780,X1=W+40,top=0,bot=port?1060:H,sk=port?70:95,gap=port?12:16;
   const pw=(X1-X0+sk)/3;
   SC_ART.forEach((a,i)=>{const xa=X0+i*pw+gap/2,xb=X0+(i+1)*pw-gap/2;
     ctx.save();ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xb,top);ctx.lineTo(xb-sk,bot);ctx.lineTo(xa-sk,bot);ctx.closePath();ctx.clip();
     ctx.fillStyle='#15120E';ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
-    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?a.pfx:a.fx,a.fy,port?a.pz:a.z);ctx.filter='none';}
+    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';{const f=sel[i];scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?f.pfx:f.fx,f.fy,port?f.pz:f.z);}ctx.filter='none';}
     const g=ctx.createLinearGradient(0,bot-(port?330:360),0,bot);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,.85)');ctx.fillStyle=g;ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
     if(port){const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(13,11,10,.45)');g2.addColorStop(1,'rgba(13,11,10,0)');ctx.fillStyle=g2;ctx.fillRect(xa-sk,0,xb-xa+sk,220);}
     ctx.restore();
@@ -542,22 +573,100 @@ async function bankLoad(){const g=$('#bank-grid');g.replaceChildren();$('#bank-m
     items.forEach(it=>{const f=document.createElement('figure');const isImg=/\.(jpe?g|png|webp|gif|svg)$/i.test(it.path);
       const th=document.createElement('div');th.className='th';if(isImg){const im=document.createElement('img');im.loading='lazy';im.src='/api/media?path='+encodeURIComponent(it.path);im.alt='';th.append(im);}else{th.textContent='PDF';}
       const cap=document.createElement('figcaption');cap.textContent=it.name;const sm=document.createElement('small');sm.textContent=fmtSize(it.size)+' · '+new Date(it.uploadedAt).toLocaleDateString('nb-NO',{day:'numeric',month:'short'});cap.append(sm);
+      if(isImg){const cr=document.createElement('input');cr.value=it.credit||'';cr.placeholder='Fotokreditt, f.eks. Foto: Navn';cr.style.cssText='width:100%;margin-top:6px;font-size:.8rem';
+        cr.onchange=async()=>{try{await api('/api/media',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({path:it.path,credit:cr.value.trim()})});cr.style.borderColor='var(--gold)';}catch(e){alert(e.message);}};cap.append(cr);
+        if(it.source){const a=document.createElement('a');a.href=it.source;a.target='_blank';a.rel='noopener';a.textContent='Kilde og lisens';a.style.cssText='display:block;font-size:.75rem;margin-top:4px';cap.append(a);}}
       const t=document.createElement('div');t.className='tools';const dl=document.createElement('a');dl.className='btn small';dl.textContent='Last ned';dl.href='/api/media?download=1&path='+encodeURIComponent(it.path);
       const del=document.createElement('button');del.className='btn danger small';del.type='button';del.textContent='Slett';del.onclick=async()=>{if(!confirm('Slette '+it.name+'?'))return;await api('/api/media?path='+encodeURIComponent(it.path),{method:'DELETE'});bankLoad();};
       t.append(dl,del);f.append(th,cap,t);g.append(f);});}
   catch(e){$('#bank-msg').textContent=e.message;}}
 $('#bank-reload').onclick=bankLoad;
+$('#cm-form').onsubmit=async e=>{e.preventDefault();const q=$('#cm-q').value.trim();if(!q)return;const g=$('#cm-grid');g.replaceChildren();$('#cm-msg').textContent='Søker …';
+  try{const {items}=await api('/api/commons?q='+encodeURIComponent(q),{cache:'no-store'});$('#cm-msg').textContent=items.length?items.length+' treff':'Ingen treff.';
+    items.forEach(it=>{const f=document.createElement('figure');const th=document.createElement('div');th.className='th';const im=document.createElement('img');im.loading='lazy';im.src=it.thumb;im.alt='';th.append(im);
+      const cap=document.createElement('figcaption');cap.textContent=it.title.replace(/^File:/,'');const sm=document.createElement('small');sm.textContent=(it.artist||'Ukjent fotograf')+' · '+(it.license||'ukjent lisens')+(it.w?' · '+it.w+'×'+it.h:'');cap.append(sm);
+      const t=document.createElement('div');t.className='tools';const v=document.createElement('a');v.className='btn line small';v.textContent='Se';v.href=it.page;v.target='_blank';v.rel='noopener';
+      const b=document.createElement('button');b.className='btn small';b.type='button';b.textContent='Hent til bildebanken';
+      b.onclick=async()=>{b.disabled=true;b.textContent='Henter …';try{await api('/api/commons',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:it.title})});b.textContent='Lagt til ✓';bankLoad();}catch(e){b.disabled=false;b.textContent='Hent til bildebanken';alert(e.message);}};
+      t.append(v,b);f.append(th,cap,t);g.append(f);});}
+  catch(e){$('#cm-msg').textContent=e.message;}};
 $('#bank-up').onchange=async e=>{const files=[...e.target.files];e.target.value='';let ok=0;
   for(const f of files){$('#bank-msg').textContent='Laster opp '+f.name+' …';if(f.size>4.4e6){alert(f.name+' er for stor (maks 4,4 MB).');continue;}try{await bankUpload(f,f.name);ok++;}catch(err){alert(f.name+': '+err.message);}}
   bankLoad();};
 async function scToBank(){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
-  const lay={art:'artister',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];const city=($('#sc-city').selectedOptions[0]||{}).textContent||'';
-  const name=`skjerm-${lay}${$('#sc-layout').value!=='tour'&&$('#sc-city').value?'-'+city.split('–').pop().trim():''}${$('#sc-noqr').checked?'-mal':''}-${port?'1080x1920':'1920x1080'}.jpg`;
+  const lay={art:'artister',circ:'portretter',labels:'etiketter',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];const city=($('#sc-city').selectedOptions[0]||{}).textContent||'';
+  const name=`skjerm-${lay}${$('#sc-layout').value!=='tour'&&$('#sc-city').value?'-'+city.split('–').pop().trim():''}${$('#sc-noqr').checked?'-mal':''}-${c.width}x${c.height}.jpg`;
   $('#sc-msg').textContent='Lagrer …';
   c.toBlob(async b=>{try{await bankUpload(b,name);$('#sc-msg').textContent='Lagret i bildebanken som '+name+'.';}catch(e){$('#sc-msg').textContent=e.message;}},'image/jpeg',.92);}
+
+/* portretter i sirkler / etiketter – fungerer i alle formater */
+async function scDrawCards(ctx,W,H,style,wm,q){
+  const s=Math.min(W,H)/1080,land=W>H*1.2,sel=scArtImgs();
+  const imgs=await Promise.all(sel.map(x=>scLoad(x.src).catch(()=>null)));
+  const cx0=land?W*.68:W/2,cy0=land?H*.5:H*.36;
+  const rg=ctx.createRadialGradient(cx0,cy0,0,cx0,cy0,Math.max(W,H)*.65);rg.addColorStop(0,'#2b2119');rg.addColorStop(.55,'#15120E');rg.addColorStop(1,'#0D0B0A');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+  const ds=scDates(),d=ds.find(x=>x.id===$('#sc-city').value),reserve=!!q||$('#sc-noqr').checked;
+  const kicker=$('#sc-kicker').value.trim().toUpperCase();
+  const host=($('#sc-qr').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,''))||'winemakerstour.no';
+  ctx.textBaseline='alphabetic';
+  const portrait=(i,x,y,w,h,shape)=>{const im=imgs[i],f=sel[i];ctx.save();ctx.beginPath();
+    if(shape==='circle')ctx.arc(x+w/2,y+h/2,w/2,0,Math.PI*2);else ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);ctx.clip();
+    ctx.fillStyle='#1E1913';ctx.fillRect(x,y,w,h);
+    if(im){ctx.filter=style==='labels'?'grayscale(1) sepia(.55) contrast(1.05) brightness(.95)':'saturate(.7) sepia(.22) contrast(1.04) brightness(.95)';scFocus(ctx,im,x,y,w,h,f.cfx,f.cfy,f.cz);ctx.filter='none';}
+    ctx.restore();};
+  // tre kort
+  const drawCards=(X,Y,AW,maxH)=>{const gap=(style==='labels'?34:46)*s;let cw=(AW-2*gap)/3;let ch=style==='labels'?cw*1.42:cw+118*s;if(ch>maxH){cw=style==='labels'?maxH/1.42:maxH-118*s;ch=maxH;}
+    const tot=cw*3+gap*2,x0=X+(AW-tot)/2;
+    SC_ART.forEach((a,i)=>{const x=x0+i*(cw+gap),y=Y;
+      if(style==='circle'||style==='circ'){const dd=cw;
+        portrait(i,x,y,dd,dd,'circle');
+        ctx.strokeStyle=SC.gold;ctx.lineWidth=3*s;ctx.beginPath();ctx.arc(x+dd/2,y+dd/2,dd/2,0,Math.PI*2);ctx.stroke();
+        ctx.strokeStyle='rgba(211,191,155,.3)';ctx.lineWidth=1.5*s;ctx.beginPath();ctx.arc(x+dd/2,y+dd/2,dd/2+12*s,0,Math.PI*2);ctx.stroke();
+        ctx.textAlign='center';ctx.fillStyle=SC.cream;let fs=Math.min(44*s,cw*.17);ctx.font=`italic 500 ${fs}px "Cormorant Garamond"`;while(ctx.measureText(a.band).width>cw+30*s&&fs>10)ctx.font=`italic 500 ${fs-=1}px "Cormorant Garamond"`;ctx.fillText(a.band,x+cw/2,y+dd+62*s);
+        ctx.fillStyle=SC.gold;let f2=Math.min(15*s,cw*.055);const nm=a.name.toUpperCase();ctx.font=`500 ${f2}px Jost`;while(ctx.measureText(nm).width+nm.length*f2*.22>cw+20*s&&f2>7)ctx.font=`500 ${f2-=.5}px Jost`;scSpaced(ctx,nm,x+cw/2,y+dd+96*s,f2*.22,'center');}
+      else{// etikett
+        const w=cw,h=ch,c=w*.04;ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=30*s;ctx.shadowOffsetY=14*s;
+        ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w-c,y);ctx.lineTo(x+w,y+c);ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x+c,y+h);ctx.lineTo(x,y+h-c);ctx.lineTo(x,y+c);ctx.closePath();
+        const pg=ctx.createRadialGradient(x+w*.3,y+h*.2,0,x+w*.3,y+h*.2,w*1.3);pg.addColorStop(0,'#F2E9D6');pg.addColorStop(1,'#DDCFB2');ctx.fillStyle=pg;ctx.fill();ctx.restore();
+        ctx.strokeStyle='#7A6446';ctx.lineWidth=1.4*s;ctx.strokeRect(x+w*.035,y+w*.035,w*.93,h-w*.07);ctx.lineWidth=.7*s;ctx.strokeRect(x+w*.035+6*s,y+w*.035+6*s,w*.93-12*s,h-w*.07-12*s);
+        ctx.save();ctx.translate(x+w/2-w*.045,y+h*.06);ctx.scale(w*.09/100,w*.09/100);ctx.fillStyle='#7A6446';ctx.beginPath();ctx.arc(50,50,49,0,Math.PI*2);ctx.fill();ctx.fillStyle='#E9DEC6';ctx.fill(new Path2D(GLASS));ctx.restore();
+        ctx.textAlign='center';ctx.fillStyle='#7A6446';ctx.font=`500 ${w*.033}px Jost`;scSpaced(ctx,'WINEMAKERS TOUR',x+w/2,y+h*.06+w*.13,w*.012,'center');
+        const ow=w*.58,oh=h*.36,ox=x+(w-ow)/2,oy=y+h*.2;portrait(i,ox,oy,ow,oh,'oval');
+        ctx.strokeStyle='#7A6446';ctx.lineWidth=1.4*s;ctx.beginPath();ctx.ellipse(ox+ow/2,oy+oh/2,ow/2,oh/2,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(122,100,70,.45)';ctx.beginPath();ctx.ellipse(ox+ow/2,oy+oh/2,ow/2+6*s,oh/2+6*s,0,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='#2B2119';let fs=w*.12;ctx.font=`italic 600 ${fs}px "Cormorant Garamond"`;while(ctx.measureText(a.band).width>w*.84&&fs>8)ctx.font=`italic 600 ${fs-=1}px "Cormorant Garamond"`;ctx.fillText(a.band,x+w/2,oy+oh+h*.13);
+        ctx.fillStyle='#7A6446';let f2=w*.055;ctx.font=`500 ${f2}px "Cormorant Garamond"`;while(ctx.measureText(a.name).width>w*.84&&f2>7)ctx.font=`500 ${f2-=.5}px "Cormorant Garamond"`;ctx.fillText(a.name,x+w/2,oy+oh+h*.2);
+        ctx.fillStyle='#7A6446';ctx.fillRect(x+w*.3,y+h*.86,w*.4,1.2*s);ctx.fillStyle='#2B2119';ctx.font=`500 ${w*.032}px Jost`;scSpaced(ctx,'VIN · MAT · INTIMKONSERT',x+w/2,y+h*.915,w*.008,'center');}});
+    return ch;};
+  // tekstblokker
+  const header=(x,y,w,center,k=1)=>{ctx.fillStyle=SC.gold;ctx.font=`500 ${20*s*k}px Jost`;if(center)scSpaced(ctx,kicker,x+w/2,y,6*s,'center');else{ctx.fillRect(x,y-7*s,46*s,1.5*s);scSpaced(ctx,kicker,x+62*s,y,6*s);}
+    let hh=0;if(wm){hh=w*wm.naturalHeight/wm.naturalWidth;ctx.drawImage(wm,x,y+24*s,w,hh);}return y+24*s+hh;};
+  const info=(x,y,w,center,k=1)=>{const ax=center?x+w/2:x;ctx.textAlign=center?'center':'left';const S=s*k;
+    if(d){const t=scPd(d.date);ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,5.7*S,center?'center':'left');ctx.textAlign=center?'center':'left';
+      ctx.fillStyle=SC.cream;ctx.font=`500 ${62*S}px "Cormorant Garamond"`;ctx.fillText(SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()],ax,y+68*S);
+      ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${38*S}px "Cormorant Garamond"`;ctx.fillText(d.venue&&d.venue!=='Sted kommer'?d.venue:d.city,ax,y+118*S);y+=150*S;}
+    else{ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,((SC_NUM[ds.length]||ds.length)+(ds.length===1?' kveld':' kvelder')).toUpperCase(),ax,y,5.7*S,center?'center':'left');
+      const cols=center?2:1,colW=center?Math.min(380*S,w/2):w,lh=46*S,f=28*S;y+=50*S;ctx.textAlign='left';
+      ds.forEach((r,i)=>{const t=scPd(r.date);const col=i%cols,row=Math.floor(i/cols);const xx=(center?x+w/2-colW+30*S:x)+col*colW,yy=y+row*lh;
+        ctx.fillStyle=SC.gold;ctx.font=`400 ${f*.8}px Jost`;ctx.fillText(t.getDate()+'. '+SC_MONTHS[t.getMonth()],xx,yy);ctx.fillStyle=SC.cream;ctx.font=`500 ${f}px "Cormorant Garamond"`;ctx.fillText(r.city,xx+f*4.4,yy);});
+      y+=Math.ceil(ds.length/cols)*lh;}
+    ctx.textAlign=center?'center':'left';ctx.fillStyle=SC.mute;ctx.font=`400 ${21*S}px Jost`;ctx.fillText('Vinsmaking · treretters festmiddag · intimkonsert',ax,y+18*S);ctx.textAlign='left';return y+40*S;};
+  const qo=k=>({label:$('#sc-qrlabel').value,host,smallText:$('#sc-qrsmall').value,big:40*k,mid:25*k,small:19*k});
+  if(land){const L=110*s,CW=W*.33;let y=Math.max(150*s,(H-(170*s+(d?190:ds.length*46+90)*s+(reserve?210*s:0)))/2+30*s);
+    y=header(L,y,CW,false)+70*s;y=info(L,y,CW,false);if(q)scQrBlock(ctx,q,L,Math.min(H-80*s-170*s,y+30*s),170*s,qo(s*.95));
+    const AX=W*.45,AW=W-AX-90*s,mh=H-260*s;const gap=(style==='labels'?34:46)*s;let cw=(AW-2*gap)/3,ch=style==='labels'?cw*1.42:cw+118*s;if(ch>mh)ch=mh;drawCards(AX,(H-ch)/2-(style==='labels'?0:10*s),AW,mh);}
+  else{const sq=W===H,M=(sq?60:70)*s,AW=W-2*M,k=sq?1:1.25;let y=(sq?70:130)*s;const hdrW=Math.min(AW,(sq?640:900)*s);
+    y=header((W-hdrW)/2,y,hdrW,true,k)+(sq?40:70)*s;
+    const qs=(sq?160:230)*s,qy=H-(sq?60:110)*s-qs;
+    const infoH=(d?150:Math.ceil(ds.length/2)*46+50)*s*k+40*s*k;
+    const bottom=reserve?qy-(sq?30:70)*s:H-100*s,gapCI=(style==='labels'?60:24)*s;
+    const gap=(style==='labels'?34:46)*s;let cw=(AW-2*gap)/3,ch=style==='labels'?cw*1.42:cw+118*s;const room=bottom-y-infoH-gapCI;if(ch>room)ch=room;
+    const y0=y+Math.max(0,(bottom-y-(ch+gapCI+infoH))/2);
+    drawCards(M,y0,AW,ch);info(M,y0+ch+gapCI+20*s*k,AW,true,k);
+    if(q){const bw=qs+470*s;scQrBlock(ctx,q,(W-bw)/2,qy,qs,qo(sq?s*.9:s*1.15));}}
+}
 async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.height>c.width;
-  const lay={art:'artister',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
-  const name=`winemakers-tour-${lay}-${port?'staende-1080x1920':'liggende-1920x1080'}.${kind}`;
+  const lay={art:'artister',circ:'portretter',labels:'etiketter',tour:'turneplan',one:'kveld',msg:'budskap'}[$('#sc-layout').value];
+  const name=`winemakers-tour-${lay}-${c.width}x${c.height}.${kind}`;
   c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);},kind==='png'?'image/png':'image/jpeg',.92);}
 
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{

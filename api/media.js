@@ -1,5 +1,5 @@
 import { get, put, list, del } from '@vercel/blob';
-import { json, isAdmin } from './_lib/common.js';
+import { json, isAdmin, readJsonBlob, writeJsonBlob } from './_lib/common.js';
 
 // Bildebank: filer i Blob under media/
 const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif', pdf: 'application/pdf' };
@@ -26,6 +26,9 @@ export async function GET(request) {
     for (const b of page.blobs) items.push({ path: b.pathname, name: b.pathname.slice(6).replace(/^\d+-/, ''), size: b.size, uploadedAt: b.uploadedAt });
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
+  const metas = await list({ prefix: 'mediameta/', limit: 1000 });
+  const have = new Set(metas.blobs.map((m) => m.pathname));
+  await Promise.all(items.map(async (it) => { const mp = 'mediameta/' + it.path.slice(6) + '.json'; if (have.has(mp)) { try { const m = await readJsonBlob(mp); it.credit = m.credit || ''; it.source = m.source || ''; } catch {} } }));
   items.sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
   return json({ items }, { headers: { 'cache-control': 'no-store' } });
 }
@@ -49,5 +52,22 @@ export async function DELETE(request) {
   const { blobs } = await list({ prefix: path });
   const hit = blobs.find((b) => b.pathname === path);
   if (hit) await del(hit.url);
+  const meta = await list({ prefix: 'mediameta/' + path.slice(6) });
+  if (meta.blobs.length) await del(meta.blobs.map((b) => b.url));
+  return json({ ok: true });
+}
+
+// Lagre fotokreditt for en fil
+export async function PUT(request) {
+  if (!isAdmin(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
+  let body = {};
+  try { body = await request.json(); } catch {}
+  const path = String(body.path || '');
+  if (!/^media\/[^/]+$/.test(path)) return json({ error: 'Ugyldig fil' }, { status: 400 });
+  const mp = 'mediameta/' + path.slice(6) + '.json';
+  let m = {};
+  try { m = (await readJsonBlob(mp)) || {}; } catch {}
+  m.credit = String(body.credit || '').slice(0, 200);
+  await writeJsonBlob(mp, m);
   return json({ ok: true });
 }
