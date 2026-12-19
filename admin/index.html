@@ -96,11 +96,46 @@ td.when{color:var(--mute);white-space:nowrap}
 
     <section class="panel" id="panel-subs" hidden>
       <div class="subhead">
-        <div><div class="count" id="subcount">–</div><div class="muted">påmeldte til nyhetsbrevet</div></div>
-        <div class="tools"><button class="btn line small" type="button" id="reloadsubs">Oppdater</button><a class="btn small" href="/api/subscribers?format=csv">Last ned liste (CSV)</a></div>
+        <div><div class="count" id="subcount">–</div><div class="muted" id="subcountlbl">påmeldte til nyhetsbrevet</div></div>
+        <div class="tools"><button class="btn small" type="button" id="nlnew">Lag nyhetsbrev</button><button class="btn line small" type="button" id="reloadsubs">Oppdater</button></div>
       </div>
-      <p class="help">CSV-filen kan importeres i et nyhetsbrevverktøy som MailerLite, Brevo eller Mailchimp når dere skal sende ut. Fjern folk her hvis de ber om å bli meldt av.</p>
-      <table><thead><tr><th>E-post</th><th>Navn</th><th class="when">Påmeldt</th><th></th></tr></thead><tbody id="subrows"></tbody></table>
+
+      <div class="card" id="composer" hidden>
+        <h2 style="font-size:1.6rem;margin-bottom:12px">Lag nyhetsbrev</h2>
+        <div id="nlform">
+          <label>Emne (det folk ser i innboksen)<input data-k="subject" maxlength="200"></label>
+          <label style="margin-top:10px">Overskrift i e-posten<input data-k="title" maxlength="200"></label>
+          <label style="margin-top:10px">Tekst (tom linje = nytt avsnitt)<textarea data-k="text" style="min-height:200px"></textarea></label>
+          <div class="row" style="margin-top:10px"><label>Bilde (valgfritt)<select data-k="image">
+            <option value="">Uten bilde</option>
+            <option value="https://winemakerstour.no/img/epost/scene.jpg">Konsertbilde</option>
+            <option value="https://winemakerstour.no/img/epost/arne-hurlen.jpg">Arne Hurlen</option>
+            <option value="https://winemakerstour.no/img/epost/ulf-risnes.jpg">Ulf Risnes</option>
+            <option value="https://winemakerstour.no/img/epost/sie-gubba.jpg">Sie Gubba</option>
+          </select></label><label>Knappetekst (valgfritt)<input data-k="btnText"></label><label>Knappelenke<input data-k="btnUrl" type="url"></label></div>
+        </div>
+        <label style="margin-top:6px">Forhåndsvisning</label>
+        <iframe id="nlprev" title="Forhåndsvisning av nyhetsbrevet" style="width:100%;height:620px;border:1px solid var(--hair);background:#0D0B0A;margin-top:6px"></iframe>
+        <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn line small" type="button" id="nldraft">Lagre som utkast i MailerLite</button><button class="btn small" type="button" id="nlsend">Send til abonnentene</button><button class="btn line small" type="button" id="nlclose">Lukk</button></div>
+        <p class="help" style="margin:10px 0 0">Sendes fra «Winemakers Tour» &lt;post@winemakerstour.no&gt; til gruppen i MailerLite. Utkast finner du i MailerLite under Campaigns, der du også kan sende en test til deg selv.</p>
+        <p class="help" id="nlmsg" style="margin:8px 0 0"></p>
+      </div>
+
+      <div class="card" id="mlbox">
+        <h2 style="font-size:1.5rem;margin-bottom:6px">MailerLite</h2>
+        <p class="help" id="mlstatus">Sjekker …</p>
+        <div id="mlconnect" hidden>
+          <p class="help">I MailerLite: gå til <b>Integrations → API</b>, trykk <b>Generate new token</b>, kall den «Winemakers Tour nettside» og kopier nøkkelen. Lim den inn her.</p>
+          <label>API-nøkkel<input type="password" id="mlkey" autocomplete="off"></label>
+          <div class="tools" style="margin-top:12px;justify-content:flex-start"><button class="btn small" type="button" id="mlsave">Koble til MailerLite</button></div>
+        </div>
+        <div class="tools" id="mltools" hidden style="justify-content:flex-start"><button class="btn line small" type="button" id="mlsync">Send reservelista til MailerLite</button><button class="btn line small" type="button" id="mlchange">Bytt nøkkel</button><button class="btn danger small" type="button" id="mloff">Koble fra</button></div>
+        <p class="help" id="mlmsg" style="margin:10px 0 0"></p>
+      </div>
+
+      <p class="help" id="sublistinfo"></p>
+      <table><thead><tr><th>E-post</th><th>Navn</th><th class="when">Påmeldt</th><th>Status</th></tr></thead><tbody id="subrows"></tbody></table>
+      <p class="help" style="margin-top:14px">Reservekopi: alle påmeldinger lagres også på nettsiden. <a href="/api/subscribers?format=csv">Last ned som CSV</a>.</p>
     </section>
   </div>
   <div class="savebar" id="savebar">
@@ -159,23 +194,85 @@ $('#save').onclick=async()=>{
   catch(e){status('Kunne ikke lagre: '+e.message,'err');}
   finally{$('#save').disabled=false;}
 };
+const STATUS={active:'Aktiv',unsubscribed:'Meldt av',unconfirmed:'Ikke bekreftet',bounced:'Ugyldig',junk:'Søppel'};
+let mlActive=null;
+function subRow(email,name,when,st){const tr=document.createElement('tr');const td=(t,c)=>{const e=document.createElement('td');if(c)e.className=c;e.textContent=t;return e;};tr.append(td(email),td(name||''),td(when,'when'),td(st));return tr;}
+const fmtWhen=v=>{if(!v)return'';const d=new Date(/^\d{4}-\d\d-\d\d \d/.test(v)?v.replace(' ','T')+'Z':v);return isNaN(d)?'':d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'});};
 async function loadSubs(){
-  const rows=$('#subrows');rows.replaceChildren();
-  const {subscribers}=await api('/api/subscribers',{cache:'no-store'});
-  $('#subcount').textContent=subscribers.length;
-  subscribers.forEach(s=>{const tr=document.createElement('tr');
-    const td=(t,c)=>{const e=document.createElement('td');if(c)e.className=c;e.textContent=t;return e;};
-    const when=s.createdAt?new Date(s.createdAt).toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}):'';
-    const del=document.createElement('td');const b=document.createElement('button');b.className='btn danger small';b.textContent='Fjern';b.onclick=async()=>{if(!confirm('Fjerne '+s.email+' fra nyhetsbrevet?'))return;await api('/api/subscribers?email='+encodeURIComponent(s.email),{method:'DELETE'});loadSubs();};del.append(b);
-    tr.append(td(s.email),td(s.name||''),td(when,'when'),del);rows.append(tr);});
-  if(!subscribers.length){const tr=document.createElement('tr');const t=document.createElement('td');t.colSpan=4;t.className='muted';t.textContent='Ingen påmeldte ennå.';tr.append(t);rows.append(tr);}
+  const rows=$('#subrows');rows.replaceChildren();$('#sublistinfo').textContent='Henter …';
+  let r=null;try{r=await api('/api/newsletter',{cache:'no-store'});}catch(e){$('#sublistinfo').textContent=e.message;}
+  if(r&&r.configured){
+    const subs=r.subscribers||[];mlActive=subs.filter(x=>x.status==='active').length;
+    $('#subcount').textContent=mlActive;$('#subcountlbl').textContent='aktive abonnenter i gruppen «'+r.group.name+'» i MailerLite';
+    subs.forEach(x=>rows.append(subRow(x.email,x.name,fmtWhen(x.subscribed),STATUS[x.status]||x.status)));
+    $('#sublistinfo').textContent='Hentet direkte fra MailerLite.';
+  }else{
+    const {subscribers}=await api('/api/subscribers',{cache:'no-store'});mlActive=null;
+    $('#subcount').textContent=subscribers.length;$('#subcountlbl').textContent='påmeldte (MailerLite er ikke koblet til ennå)';
+    subscribers.forEach(x=>rows.append(subRow(x.email,x.name,fmtWhen(x.createdAt),x.mailerlite?'I MailerLite':'Bare her')));
+    $('#sublistinfo').textContent='Påmeldte lagret på nettsiden.';
+  }
+  if(!rows.children.length){const tr=document.createElement('tr');const t=document.createElement('td');t.colSpan=4;t.className='muted';t.textContent='Ingen påmeldte ennå.';tr.append(t);rows.append(tr);}
 }
-$('#reloadsubs').onclick=loadSubs;
+$('#reloadsubs').onclick=()=>loadSubs().catch(e=>alert(e.message));
+function showML(st){const m=st.mailerlite;
+  $('#mlstatus').textContent=m.connected?('Koblet til. Nye påmeldte legges rett i gruppen «'+(m.groupName||'Winemakers Tour')+'». Nøkkel '+m.keyHint+(m.fromEnv?' (fra Vercel)':'')+'.'):'Ikke koblet til ennå. Påmeldte lagres på nettsiden til MailerLite er koblet til.';
+  $('#mlconnect').hidden=m.connected;$('#mltools').hidden=!m.connected;$('#mloff').hidden=m.fromEnv;$('#mlchange').hidden=m.fromEnv;$('#nlnew').hidden=!m.connected;}
+async function loadML(){showML(await api('/api/settings',{cache:'no-store'}));}
+$('#mlsave').onclick=async()=>{const k=$('#mlkey').value.trim();$('#mlmsg').textContent='Kobler til …';
+  try{showML(await api('/api/settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({mailerliteKey:k})}));$('#mlkey').value='';$('#mlmsg').textContent='Koblet til MailerLite.';loadSubs();}
+  catch(e){$('#mlmsg').textContent=e.message;}};
+$('#mlchange').onclick=()=>{$('#mlconnect').hidden=false;$('#mlkey').focus();};
+$('#mloff').onclick=async()=>{if(!confirm('Koble fra MailerLite? Nye påmeldte lagres da bare på nettsiden.'))return;showML(await api('/api/settings',{method:'DELETE'}));$('#mlmsg').textContent='';loadSubs();};
+$('#mlsync').onclick=async()=>{$('#mlsync').disabled=true;$('#mlmsg').textContent='Sender …';
+  try{const r=await api('/api/subscribers',{method:'POST'});$('#mlmsg').textContent=r.sent+' sendt til MailerLite'+(r.failed?', '+r.failed+' feilet':'')+'.';loadSubs();}
+  catch(e){$('#mlmsg').textContent=e.message;}finally{$('#mlsync').disabled=false;}};
+
+/* nyhetsbrev: lag og send */
+const NL_KEY='wmt-nl-draft';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nlHtml(d){
+  const paras=String(d.text||'').trim().split(/\n\s*\n/).filter(Boolean).map(p=>`<p style="margin:0 0 18px;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#F1E9DA">${esc(p.trim()).replace(/\n/g,'<br>')}</p>`).join('');
+  const img=d.image?`<tr><td style="padding:0 40px 24px"><img src="${esc(d.image)}" alt="" width="520" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>`:'';
+  const btn=d.btnText&&d.btnUrl?`<tr><td align="center" style="padding:8px 40px 36px"><a href="${esc(d.btnUrl)}" style="display:inline-block;background:#D3BF9B;color:#0D0B0A;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:14px;letter-spacing:2px;text-transform:uppercase;padding:14px 28px">${esc(d.btnText)}</a></td></tr>`:'';
+  return `<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark only"><title>${esc(d.subject)}</title></head>
+<body style="margin:0;padding:0;background:#0D0B0A" bgcolor="#0D0B0A">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0D0B0A" style="background:#0D0B0A"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px" bgcolor="#0D0B0A">
+<tr><td><a href="https://winemakerstour.no" style="color:#D3BF9B"><img src="https://winemakerstour.no/img/epost-header.jpg" alt="Winemakers Tour" width="600" style="display:block;width:100%;height:auto;border:0"></a></td></tr>
+<tr><td style="padding:36px 40px 8px"><h1 style="margin:0 0 22px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:32px;line-height:1.2;color:#D3BF9B">${esc(d.title||d.subject)}</h1>${paras}</td></tr>
+${img}${btn}
+<tr><td style="padding:24px 40px 36px;border-top:1px solid #2a241d;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#A3978A;text-align:center">
+Winemakers Tour · Vin, mat og intimkonsert · mars–april 2027<br>
+<a href="mailto:post@winemakerstour.no" style="color:#D3BF9B">post@winemakerstour.no</a> · <a href="https://winemakerstour.no" style="color:#D3BF9B">winemakerstour.no</a><br>
+Winemakers Tour AS · Org.nr. 839 026 102<br><br>
+<a href="{$unsubscribe}" style="color:#A3978A">Meld deg av</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+let nl={};
+function nlRead(){document.querySelectorAll('#nlform [data-k]').forEach(x=>nl[x.dataset.k]=x.value);return nl;}
+function nlUpdate(){nlRead();try{localStorage.setItem(NL_KEY,JSON.stringify(nl));}catch(e){}$('#nlprev').srcdoc=nlHtml(nl);}
+$('#nlnew').onclick=()=>{try{nl=JSON.parse(localStorage.getItem(NL_KEY)||'{}');}catch(e){nl={};}
+  nl={subject:'',title:'',text:'',image:'',btnText:'Se turnéplanen',btnUrl:'https://winemakerstour.no/#turne',...nl};
+  document.querySelectorAll('#nlform [data-k]').forEach(x=>x.value=nl[x.dataset.k]||'');
+  $('#composer').hidden=false;nlUpdate();$('#composer').scrollIntoView({behavior:'smooth'});};
+let nlT;$('#nlform').addEventListener('input',()=>{clearTimeout(nlT);nlT=setTimeout(nlUpdate,300);});
+$('#nlclose').onclick=()=>{$('#composer').hidden=true;};
+async function nlGo(send){nlRead();const m=$('#nlmsg');
+  if(!nl.subject.trim()||!nl.text.trim()){m.textContent='Fyll inn emne og tekst først.';return;}
+  if(send&&!confirm('Sende «'+nl.subject+'» til '+(mlActive!=null?mlActive+' abonnenter':'alle abonnentene')+' nå? Dette kan ikke angres.'))return;
+  $('#nldraft').disabled=$('#nlsend').disabled=true;m.textContent=send?'Sender …':'Lagrer …';
+  try{const r=await api('/api/newsletter',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({subject:nl.subject.trim(),html:nlHtml(nl),send})});
+    if(r.status==='sent'){try{localStorage.removeItem(NL_KEY);}catch(e){}m.textContent='Sendt! Nyhetsbrevet er på vei til '+(r.recipients??'')+' abonnenter.';}
+    else m.textContent='Lagret som utkast i MailerLite (Campaigns → Drafts).';}
+  catch(e){m.textContent=e.message;}
+  $('#nldraft').disabled=$('#nlsend').disabled=false;}
+$('#nldraft').onclick=()=>nlGo(false);$('#nlsend').onclick=()=>nlGo(true);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
   $('#savebar').hidden=b.dataset.tab==='subs';
-  if(b.dataset.tab==='subs')loadSubs().catch(e=>alert(e.message));
+  if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
 });
 function showLogin(){$('#appview').hidden=true;$('#loginview').hidden=false;$('#loginform input').focus();}
 async function showApp(){$('#loginview').hidden=true;$('#appview').hidden=false;await load();}

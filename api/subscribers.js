@@ -1,6 +1,8 @@
 import { list, del } from '@vercel/blob';
 import { createHash } from 'node:crypto';
+import { put } from '@vercel/blob';
 import { json, isAdmin, readJsonBlob } from './_lib/common.js';
+import { mlConfig, addToMailerLite } from './_lib/mailerlite.js';
 
 async function all() {
   const out = [];
@@ -10,7 +12,7 @@ async function all() {
     for (const b of page.blobs) {
       try {
         const s = await readJsonBlob(b.pathname);
-        if (s && s.email) out.push(s);
+        if (s && s.email) out.push({ ...s, _path: b.pathname });
       } catch (e) { console.error('subscriber', b.pathname, e); }
     }
     cursor = page.hasMore ? page.cursor : undefined;
@@ -25,7 +27,7 @@ export async function GET(request) {
   if (!isAdmin(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
   const subs = await all();
   if (new URL(request.url).searchParams.get('format') === 'csv') {
-    const rows = [['E-post', 'Navn', 'Påmeldt'], ...subs.map((s) => [s.email, s.name, s.createdAt])];
+    const rows = [['E-post', 'Navn', 'Påmeldt', 'I MailerLite'], ...subs.map((s) => [s.email, s.name, s.createdAt, s.mailerlite ? 'ja' : 'nei'])];
     const csv = '\ufeff' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
     return new Response(csv, {
       headers: {
@@ -35,7 +37,7 @@ export async function GET(request) {
       }
     });
   }
-  return json({ subscribers: subs }, { headers: { 'cache-control': 'no-store' } });
+  return json({ subscribers: subs.map(({ _path, ...s }) => s) }, { headers: { 'cache-control': 'no-store' } });
 }
 
 export async function DELETE(request) {
@@ -46,4 +48,26 @@ export async function DELETE(request) {
   const { blobs } = await list({ prefix: `subscribers/${key}` });
   if (blobs.length) await del(blobs.map((b) => b.url));
   return json({ ok: true });
+}
+
+// Sender alle påmeldte som ikke er i MailerLite ennå
+export async function POST(request) {
+  if (!isAdmin(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
+  const cfg = await mlConfig();
+  if (!cfg.key) return json({ error: 'MailerLite er ikke koblet til.' }, { status: 400 });
+  const subs = await all();
+  let sent = 0, failed = 0;
+  for (const s of subs) {
+    if (s.mailerlite) continue;
+    try {
+      await addToMailerLite(await mlConfig(), s.email, s.name);
+      const { _path, ...rest } = s;
+      await put(_path, JSON.stringify({ ...rest, mailerlite: true }), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+      sent++;
+    } catch (e) {
+      console.error('sync', s.email, e.message);
+      failed++;
+    }
+  }
+  return json({ sent, failed }, { headers: { 'cache-control': 'no-store' } });
 }
