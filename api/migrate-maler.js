@@ -11,7 +11,7 @@ export async function GET(request) {
   const want = createHmac('sha256', process.env.SESSION_SECRET || 'x').update('migrate-maler-2026-12-19').digest('hex');
   const a = Buffer.from(key), b = Buffer.from(want);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return json({ error: 'nei' }, { status: 403 });
-  const origin = new URL(request.url).origin;
+  const origin = 'https://winemakerstour.no';
   const done = [];
   let i = 0;
   for (const f of FILES) {
