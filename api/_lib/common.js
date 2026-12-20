@@ -124,7 +124,8 @@ export function cleanContent(input) {
     city: str(d.city, 60),
     venue: str(d.venue, 140),
     ticketUrl: url(d.ticketUrl),
-    status: ['', 'utsolgt', 'fa-billetter'].includes(d.status) ? d.status : ''
+    status: ['', 'utsolgt', 'fa-billetter'].includes(d.status) ? d.status : '',
+    chain: ['', 'strawberry', 'none'].includes(d.chain) ? d.chain : ''
   })).filter((d) => d.date && d.city);
   dates.sort((a, b) => a.date.localeCompare(b.date));
   return { news, dates, updatedAt: new Date().toISOString() };

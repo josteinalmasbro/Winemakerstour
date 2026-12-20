@@ -227,6 +227,7 @@ input[hidden],label[hidden]{display:none!important}
   <div class="card">
     <div class="row"><label>Dato<input type="date" data-k="date" required></label><label>By<input type="text" data-k="city" maxlength="60" required></label><label>Sted / tekst<input type="text" data-k="venue" maxlength="140" placeholder="Sted kommer"></label></div>
     <div class="row"><label style="grid-column:span 2">Billettlenke (Tickster)<input type="url" data-k="ticketUrl" placeholder="https://"></label><label>Status<select data-k="status"><option value="">Vanlig</option><option value="fa-billetter">Få billetter igjen</option><option value="utsolgt">Utsolgt</option></select></label></div>
+    <div class="row"><label>Strawberry-logo<select data-k="chain"><option value="">Automatisk (Clarion, Quality, Comfort)</option><option value="strawberry">Vis alltid</option><option value="none">Ikke vis</option></select></label></div>
     <div class="tools"><button class="btn danger small" type="button" data-act="del">Slett</button></div>
   </div>
 </template>

@@ -211,6 +211,7 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 .dates .city.tba{color:var(--mute);font-style:italic}
 .dates .city{font-family:var(--display);font-size:clamp(1.05rem,1.35vw,1.25rem);overflow-wrap:anywhere;line-height:1.1;margin-top:auto;padding-top:1.2rem}
 .dates .st{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.dates .st .chain{display:block;height:18px;width:auto;margin-top:10px;opacity:.8}
 .months{display:grid;grid-template-columns:3fr 2fr;margin-bottom:8px;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
 .tour .top{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,80px);align-items:end;margin-bottom:clamp(20px,4vh,44px)}
 @media (max-width:860px){
@@ -555,6 +556,7 @@ function renderNews(news){
   box.append(left,b);box.hidden=false;
   news.forEach(x=>{const li=el('li');if(x.date){const t=el('time','',fmtDate(x.date));t.dateTime=x.date;li.append(t);}li.append(el('h4','',x.title));paras(li,x.text);if(x.linkUrl)li.append(tixLink(x.linkUrl,x.linkLabel));list.append(li);});
 }
+function isStrawberry(d){return d.chain==='strawberry'||(d.chain!=='none'&&/\b(Clarion|Quality|Comfort)\b/i.test(d.venue||''));}
 function renderDates(dates){
   if(!dates.length)return;
   const ul=document.querySelector('.dates');ul.replaceChildren();
@@ -565,7 +567,8 @@ function renderDates(dates){
   dates.forEach(d=>{
     const dt=pd(d.date);const li=el('li');
     const dd=el('span','d',String(dt.getDate()));dd.append(el('span','m',MONTHS[dt.getMonth()]));
-    li.append(dd,el('span','w',WD[dt.getDay()]),el('span','city',d.city),el('span','st',d.venue||''));
+    const st=el('span','st',d.venue||'');if(isStrawberry(d)){const lg=new Image();lg.className='chain';lg.src='/img/strawberry-logo.svg';lg.alt='Strawberry';lg.onerror=()=>lg.remove();st.append(lg);}
+    li.append(dd,el('span','w',WD[dt.getDay()]),el('span','city',d.city),st);
     if(d.status==='utsolgt'){li.append(el('span','tix out','Utsolgt'));}
     else if(d.ticketUrl){const a=el('a','tix',d.status==='fa-billetter'?'Få billetter igjen':'Kjøp billetter');a.href=d.ticketUrl;a.target='_blank';a.rel='noopener';li.append(a);
       const r=el('li');const info=el('div');info.append(el('b','',d.city));info.append(el('span','',WD[dt.getDay()]+' '+dt.getDate()+'. '+MONTHS[dt.getMonth()]+(d.venue?' · '+d.venue:'')));r.append(info,tixLink(d.ticketUrl,'Kjøp'));tl.append(r);}
