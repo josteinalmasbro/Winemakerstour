@@ -361,9 +361,9 @@ async function scCutPM(){const im=await scLoad('/img/sie-gubba.webp');
   const x0=572,x1=1045,w=x1-x0,CW=1000,CH=1400,off=Math.floor((CW-w)/2),top=140;
   // høypass av veggstripe (x 2–94, y 0–840)
   const TW=92,TH=840,st=new Float32Array(TW*TH*3);for(let y=0;y<TH;y++)for(let x=0;x<TW;x++)for(let c=0;c<3;c++)st[(y*TW+x)*3+c]=sd[(y*SW+x+2)*4+c];
-  const box=(a,r)=>{const o=new Float32Array(a.length),t=new Float32Array(a.length);for(let y=0;y<TH;y++)for(let c=0;c<3;c++){let s=0,n=0;for(let x=-r;x<TW+r;x++){const xa=x+r,xb=x-r-1;if(xa<TW&&xa>=0){s+=a[(y*TW+xa)*3+c];n++}if(xb>=0&&xb<TW){s-=a[(y*TW+xb)*3+c];n--}if(x>=0&&x<TW)t[(y*TW+x)*3+c]=s/n;}}
-    for(let x=0;x<TW;x++)for(let c=0;c<3;c++){let s=0,n=0;for(let y=-r;y<TH+r;y++){const ya=y+r,yb=y-r-1;if(ya<TH&&ya>=0){s+=t[(ya*TW+x)*3+c];n++}if(yb>=0&&yb<TH){s-=t[(yb*TW+x)*3+c];n--}if(y>=0&&y<TH)o[(y*TW+x)*3+c]=s/n;}}return o;};
-  let lo=box(box(box(st,12),12),12);const hp=new Float32Array(st.length);let v0=0;for(let i=0;i<st.length;i++){hp[i]=st[i]-lo[i];v0+=hp[i]*hp[i];}const sd0=Math.sqrt(v0/st.length);
+  const box=(a,r,TW,TH,C)=>{const o=new Float32Array(a.length),t=new Float32Array(a.length);for(let y=0;y<TH;y++)for(let c=0;c<C;c++){let s=0,n=0;for(let x=-r;x<TW+r;x++){const xa=x+r,xb=x-r-1;if(xa<TW&&xa>=0){s+=a[(y*TW+xa)*C+c];n++}if(xb>=0&&xb<TW){s-=a[(y*TW+xb)*C+c];n--}if(x>=0&&x<TW)t[(y*TW+x)*C+c]=s/n;}}
+    for(let x=0;x<TW;x++)for(let c=0;c<C;c++){let s=0,n=0;for(let y=-r;y<TH+r;y++){const ya=y+r,yb=y-r-1;if(ya<TH&&ya>=0){s+=t[(ya*TW+x)*C+c];n++}if(yb>=0&&yb<TH){s-=t[(yb*TW+x)*C+c];n--}if(y>=0&&y<TH)o[(y*TW+x)*C+c]=s/n;}}return o;};
+  let lo=box(box(box(st,12,TW,TH,3),12,TW,TH,3),12,TW,TH,3);const hp=new Float32Array(st.length);let v0=0;for(let i=0;i<st.length;i++){hp[i]=st[i]-lo[i];v0+=hp[i]*hp[i];}const sd0=Math.sqrt(v0/st.length);
   // lappeteppe av overlappende biter med myke vinduer
   const P=72,stp=24,acc=new Float32Array(CW*CH*3),ws=new Float32Array(CW*CH).fill(1e-3),win=new Float32Array(P*P);
   for(let y=0;y<P;y++)for(let x=0;x<P;x++)win[y*P+x]=(.5-.5*Math.cos(2*Math.PI*y/(P-1)))*(.5-.5*Math.cos(2*Math.PI*x/(P-1)))+1e-3;
@@ -371,12 +371,16 @@ async function scCutPM(){const im=await scLoad('/img/sie-gubba.webp');
   for(let y=-P/2;y<CH;y+=stp)for(let x=-P/2;x<CW;x+=stp){const sy=Math.floor(rnd()*(TH-P)),sxo=Math.floor(rnd()*(TW-P+1)),fx=rnd()<.5,fy=rnd()<.5;
     for(let j=0;j<P;j++){const Y=y+j;if(Y<0||Y>=CH)continue;const syy=sy+(fy?P-1-j:j);for(let i=0;i<P;i++){const X=x+i;if(X<0||X>=CW)continue;const wv=win[j*P+i],si=(syy*TW+sxo+(fx?P-1-i:i))*3,di=Y*CW+X;
       acc[di*3]+=hp[si]*wv;acc[di*3+1]+=hp[si+1]*wv;acc[di*3+2]+=hp[si+2]*wv;ws[di]+=wv;}}}
-  let v1=0;for(let i=0;i<CW*CH;i++){for(let c=0;c<3;c++){acc[i*3+c]/=ws[i];v1+=acc[i*3+c]*acc[i*3+c];}}const gain=sd0/Math.sqrt(v1/(CW*CH*3))*1.25;
+  let v1=0;for(let i=0;i<CW*CH;i++){for(let c=0;c<3;c++){acc[i*3+c]/=ws[i];v1+=acc[i*3+c]*acc[i*3+c];}}const gain=sd0/Math.sqrt(v1/(CW*CH*3))*1.0;
   // sett sammen: lys vegg i midten, mørkere mot kantene, utklippet med myke kanter, mørk overgang nederst
+  // maske rundt Petter & Magne (koordinater i bandbildet), myk kant
+  const MX0=540,MW=530,mc=document.createElement('canvas');mc.width=MW;mc.height=SH;const mg=mc.getContext('2d');mg.translate(-MX0,0);mg.fillStyle='#fff';mg.beginPath();
+  [[688,46],[738,48],[762,80],[776,150],[800,186],[848,168],[870,140],[876,95],[886,70],[912,58],[952,62],[984,88],[996,128],[992,168],[1014,190],[1034,232],[1044,290],[1048,342],[1040,384],[1004,404],[994,446],[988,486],[980,560],[978,720],[984,860],[1004,960],[1000,1000],[630,1000],[636,860],[620,700],[612,600],[610,505],[598,472],[574,442],[556,402],[552,320],[558,252],[574,214],[618,188],[650,172],[664,138],[670,80]].forEach((p,i)=>i?mg.lineTo(p[0],p[1]):mg.moveTo(p[0],p[1]));mg.closePath();mg.fill();
+  const ma=mg.getImageData(0,0,MW,SH).data;let mk=new Float32Array(MW*SH);for(let i=0;i<MW*SH;i++)mk[i]=ma[i*4]/255;mk=box(box(mk,4,MW,SH,1),4,MW,SH,1);
   const out=new ImageData(CW,CH),od=out.data,B=[72,60,52],E=[24,18,14],ink=[13,11,10],fl=110,fr=90,ft=70,yf=top+640;
   for(let Y=0;Y<CH;Y++)for(let X=0;X<CW;X++){const di=Y*CW+X,d=Math.sqrt(((X-CW/2)/560)**2+((Y-top-330)/620)**2),t=Math.pow(Math.min(d,1.2)/1.2,1.3);
     let r=[0,0,0];for(let c=0;c<3;c++)r[c]=B[c]*(1-t)+E[c]*t+acc[di*3+c]*gain;
-    const cx=X-off,cy=Y-top;if(cx>=0&&cx<w&&cy>=0&&cy<SH){let m=Math.min(1,cx/fl)*Math.min(1,(w-1-cx)/fr)*Math.min(1,cy/ft);m=Math.pow(Math.max(m,0),1.5);const si=(cy*SW+x0+cx)*4;for(let c=0;c<3;c++)r[c]=r[c]*(1-m)+sd[si+c]*m;}
+    const sxx=X-off+x0,cy=Y-top;if(sxx>=MX0&&sxx<MX0+MW&&cy>=0&&cy<SH){const m=Math.max(0,Math.min(1,(mk[cy*MW+sxx-MX0]-.25)/.75));const si=(cy*SW+sxx)*4;for(let c=0;c<3;c++)r[c]=r[c]*(1-m)+sd[si+c]*m;}
     if(Y>yf){const g=(Y-yf)/(CH-yf),a=g<.45?g/.45*.85:.85+(g-.45)/.55*.15;for(let c=0;c<3;c++)r[c]=r[c]*(1-a)+ink[c]*a;}
     od[di*4]=r[0];od[di*4+1]=r[1];od[di*4+2]=r[2];od[di*4+3]=255;}
   const c=document.createElement('canvas');c.width=CW;c.height=CH;c.getContext('2d').putImageData(out,0,0);
