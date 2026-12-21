@@ -65,6 +65,9 @@ td.when{color:var(--mute);white-space:nowrap}
 .bank figcaption small{display:block;color:var(--mute);font-size:.75rem;margin-top:2px}
 .bank .tools{padding:0 10px 10px;justify-content:flex-start}
 .scr{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
+#sc-imgsw{margin-top:10px}
+/* bredere arbeidsflate for Skjermer og QR-kode på store skjermer */
+.wrap:has(#panel-screens:not([hidden])),.wrap:has(#panel-qr:not([hidden])){max-width:min(1760px,96vw)}
 .scr-ctl label{margin-top:10px}.scr-ctl label:first-child{margin-top:0}
 .scr-ctl label[hidden]{display:none}
 input[hidden],label[hidden]{display:none!important}
@@ -388,7 +391,7 @@ function scSpaced(ctx,text,x,y,sp,align='left'){const chars=[...text];let w=0;ch
 function scWrap(ctx,text,maxW){const out=[];String(text||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;});out.push(line);});return out;}
 async function scQrGet(url){if(!url)return null;if(url===scQrUrl&&scQr)return scQr;scQr=await api('/api/qr?url='+encodeURIComponent(url));scQrUrl=url;return scQr;}
 function scDrawQr(ctx,q,x,y,size){ctx.save();ctx.shadowBlur=0;ctx.shadowColor='transparent';const pad=size*.07;ctx.fillStyle=SC.cream;ctx.fillRect(x,y,size,size);const cell=(size-pad*2)/q.size;ctx.fillStyle=SC.ink;for(let r=0;r<q.size;r++)for(let c=0;c<q.size;c++)if(q.data[r*q.size+c]==='1')ctx.fillRect(Math.floor(x+pad+c*cell),Math.floor(y+pad+r*cell),Math.ceil(cell),Math.ceil(cell));ctx.restore();}
-let scQ2=null,scQ2o=null,scW=1920;const scQrCache={};
+let scQ2=null,scQ2o=null,scW=1920,scH=1080;const scQrCache={};
 const scHost=u=>String(u||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,'');
 async function scQrFor(url){if(!url)return null;if(scQrCache[url])return scQrCache[url];return scQrCache[url]=await api('/api/qr?url='+encodeURIComponent(url));}
 function scQrBlock(ctx,q,x,y,size,o){if(!q)return;if(!scQ2){scQrOne(ctx,q,x,y,size,o);return;}
@@ -396,7 +399,9 @@ function scQrBlock(ctx,q,x,y,size,o){if(!q)return;if(!scQ2){scQrOne(ctx,q,x,y,si
   ctx.save();ctx.font=`400 ${o.small}px Jost`;const single=size*1.17+Math.max(size*2,ctx.measureText(o.smallText||'').width);ctx.restore();
   const centered=Math.abs(x+single/2-scW/2)<scW*.12;
   let f=.8;const mk=f=>{const a={...o,big:o.big*f,mid:o.mid*f,small:o.small*f,smallText:''},b={...a,label:scQ2o.label,host:scQ2o.host};return [a,b,tw(a,size*f),tw(b,size*f),size*.3*f];};
-  let [o1,o2,w1,w2,gap]=mk(f);const maxW=centered?scW-80*(scW/1080):scW*.36;
+  if(!centered){// venstrestilt (liggende): den ekstra QR-koden legges under den første, så teksten ikke havner i bildene
+    const room=scH-50*(scW/1920)-y,f2=Math.max(.55,Math.min(.82,room/(size*2.3))),[a1,a2]=mk(f2),s2=size*f2,g=s2*.22,y0=Math.min(y+g*.6,scH-50*(scW/1920)-(2*s2+g));scQrOne(ctx,q,x,y0,s2,a1);scQrOne(ctx,scQ2,x,y0+s2+g,s2,a2);return;}
+  let [o1,o2,w1,w2,gap]=mk(f);const maxW=scW-80*(scW/1080);
   if(w1+gap+w2>maxW){f*=maxW/(w1+gap+w2);[o1,o2,w1,w2,gap]=mk(f);}
   const s2=size*f,x0=centered?(scW-(w1+gap+w2))/2:x,y0=y+size-s2;
   scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2);}
@@ -421,7 +426,7 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
   const by=y+rows.length*rowH;ctx.beginPath();ctx.moveTo(x,by+.5);ctx.lineTo(x+w,by+.5);ctx.stroke();}
 
 const SC_IMGS=[
-  [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.35},
+  [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.535,fy:.3,z:1,pfx:.535,pz:1,cfx:.535,cfy:.3,cz:1.35},
    {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
   [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
   [{src:'cut:petter-magne',label:'klippet fra bandbildet',credit:'siegubba.no',fx:.5,fy:.22,z:1.15,pfx:.52,pz:1.5,az:.72,apz:.74,afx:.56,cfx:.52,cfy:.17,cz:1.7}]];
@@ -480,7 +485,7 @@ async function scDraw(){
   try{wm=await scLoad('/img/wordmark.svg');}catch(e){}
   const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
   if(!$('#sc-noqr').checked){try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}}
-  scQ2=null;scW=W;{const on=$('#sc-qr2on').checked;$('#sc-qr2w').hidden=!on;$('#sc-qr2lw').hidden=!on;
+  scQ2=null;scW=W;scH=H;{const on=$('#sc-qr2on').checked;$('#sc-qr2w').hidden=!on;$('#sc-qr2lw').hidden=!on;
     const u2=$('#sc-qr2').value.trim(),h1=scHost($('#sc-qr').value),h2=scHost(u2);
     if(on&&q&&u2&&h2!==h1){try{scQ2=await scQrFor(u2);scQ2o={label:$('#sc-qr2label').value,host:h2};}catch(e){msg.textContent=e.message;}}}
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
@@ -562,6 +567,9 @@ async function scDrawSolo(ctx,W,H,wm,q){
 /* artistene i skrå paneler */
 const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',band:'Postgirobygget',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',band:'Tre Små Kinesere',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'',name:'Petter Øien & Magne Almås',band:'Sie Gubba',credit:'',fx:.5,fy:.33,z:1,pfx:.5,pz:1.0}];
 function scPlaceholder(ctx,x,y,w,h){ctx.save();ctx.fillStyle='#17130F';ctx.fillRect(x,y,w,h);const d=Math.min(w,h)*.32;ctx.translate(x+w/2-d/2,y+h*.42-d/2);ctx.scale(d/100,d/100);ctx.fillStyle='rgba(211,191,155,.18)';ctx.fill(new Path2D(GLASS));ctx.restore();}
+/* som scFocus, men legger fokuspunktet (hodet) midt på cx – brukes i de skrå panelene */
+function scFocusC(ctx,img,x,y,w,h,fx,fy,z,cx){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
+  let ix=cx-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
 function scFocus(ctx,img,x,y,w,h,fx,fy,z){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
   let ix=x+w/2-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
 async function scDrawArt(ctx,W,H,port,wm,q){
@@ -571,7 +579,7 @@ async function scDrawArt(ctx,W,H,port,wm,q){
   SC_ART.forEach((a,i)=>{const xa=X0+i*pw+gap/2,xb=X0+(i+1)*pw-gap/2;
     ctx.save();ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xb,top);ctx.lineTo(xb-sk,bot);ctx.lineTo(xa-sk,bot);ctx.closePath();ctx.clip();
     ctx.fillStyle='#15120E';ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
-    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';{const f=sel[i];scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?f.pfx:(f.afx??f.fx),f.fy,port?(f.apz??f.pz):(f.az??f.z));}ctx.filter='none';}else scPlaceholder(ctx,xa-sk,top,xb-xa+sk,bot-top);
+    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';{const f=sel[i];scFocusC(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?f.pfx:(f.afx??f.fx),f.fy,port?(f.apz??f.pz):(f.az??f.z),(xa+xb)/2-sk*.25);}ctx.filter='none';}else scPlaceholder(ctx,xa-sk,top,xb-xa+sk,bot-top);
     const g=ctx.createLinearGradient(0,bot-(port?330:360),0,bot);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,.85)');ctx.fillStyle=g;ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
     if(port){const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(13,11,10,.45)');g2.addColorStop(1,'rgba(13,11,10,0)');ctx.fillStyle=g2;ctx.fillRect(xa-sk,0,xb-xa+sk,220);}
     ctx.restore();
