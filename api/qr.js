@@ -1,9 +1,9 @@
 import QRCode from 'qrcode';
-import { json, isAdmin } from './_lib/common.js';
+import { json, isStaff } from './_lib/common.js';
 
 // QR-matrise til skjermgeneratoren i admin
 export async function GET(request) {
-  if (!isAdmin(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
+  if (!isStaff(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
   let url = (new URL(request.url).searchParams.get('url') || '').trim();
   if (!url) return json({ error: 'Mangler lenke' }, { status: 400 });
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
