@@ -172,6 +172,9 @@ input[hidden],label[hidden]{display:none!important}
           <label>QR-lenke<span style="display:flex;gap:8px;align-items:stretch"><input id="sc-qr" type="url" style="flex:1;min-width:0"><button class="btn line small" type="button" id="sc-qrtest" title="Åpner lenken i en ny fane">Test ↗</button></span></label>
           <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
           <label>Liten tekst ved QR-koden<input id="sc-qrsmall" maxlength="80"></label>
+          <label><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--cream)"><input type="checkbox" id="sc-qr2on" checked style="width:auto;margin:0"> Ekstra QR-kode: mer om kvelden</span></label>
+          <label id="sc-qr2w">Lenke for mer info<span style="display:flex;gap:8px;align-items:stretch"><input id="sc-qr2" type="url" style="flex:1;min-width:0"><button class="btn line small" type="button" id="sc-qr2test" title="Åpner lenken i en ny fane">Test ↗</button></span></label>
+          <label id="sc-qr2lw">Tekst ved den ekstra QR-koden<input id="sc-qr2label" maxlength="40"></label>
           <label hidden><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--cream)"><input type="checkbox" id="sc-noqr" style="width:auto;margin:0"> Uten QR-kode (mal – plassen står tom)</span></label>
           <p class="help" id="sc-creditinfo" style="margin:10px 0 0"></p>
           <div class="tools" style="justify-content:flex-start;margin-top:14px"><button class="btn small" type="button" id="sc-png">Last ned PNG</button><button class="btn line small" type="button" id="sc-jpg">Last ned JPG</button><button class="btn line small" type="button" id="sc-bank">Lagre i bildebanken</button></div>
@@ -364,6 +367,9 @@ function scOpen(){
     [0,1,2].forEach(i=>{const el=$('#sc-img'+i);if(!el.options.length)el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.label)}</option>`).join('');});
     document.querySelectorAll('.scr-ctl input,.scr-ctl select,.scr-ctl textarea').forEach(e=>e.addEventListener('input',()=>{clearTimeout(scT);scT=setTimeout(scDraw,200);}));
     $('#sc-artist').addEventListener('change',()=>{scSyncLayouts();scDraw();});
+    $('#sc-qr2').value='https://winemakerstour.no/#kvelden';$('#sc-qr2label').value='Les mer om kvelden';
+    $('#sc-qr2on').addEventListener('change',scDraw);
+    $('#sc-qr2test').onclick=e=>{e.preventDefault();const u=$('#sc-qr2').value.trim();if(u)window.open(/^https?:\/\//.test(u)?u:'https://'+u,'_blank','noopener');};
     $('#sc-qrtest').onclick=e=>{e.preventDefault();const u=$('#sc-qr').value.trim();if(u)window.open(/^https?:\/\//.test(u)?u:'https://'+u,'_blank','noopener');};
     $('#sc-png').onclick=()=>scSave('png');$('#sc-bank').onclick=scToBank;$('#sc-noqr').addEventListener('change',scDraw);$('#sc-jpg').onclick=()=>scSave('jpg');
   }
@@ -374,7 +380,19 @@ function scSpaced(ctx,text,x,y,sp,align='left'){const chars=[...text];let w=0;ch
 function scWrap(ctx,text,maxW){const out=[];String(text||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;});out.push(line);});return out;}
 async function scQrGet(url){if(!url)return null;if(url===scQrUrl&&scQr)return scQr;scQr=await api('/api/qr?url='+encodeURIComponent(url));scQrUrl=url;return scQr;}
 function scDrawQr(ctx,q,x,y,size){ctx.save();ctx.shadowBlur=0;ctx.shadowColor='transparent';const pad=size*.07;ctx.fillStyle=SC.cream;ctx.fillRect(x,y,size,size);const cell=(size-pad*2)/q.size;ctx.fillStyle=SC.ink;for(let r=0;r<q.size;r++)for(let c=0;c<q.size;c++)if(q.data[r*q.size+c]==='1')ctx.fillRect(Math.floor(x+pad+c*cell),Math.floor(y+pad+r*cell),Math.ceil(cell),Math.ceil(cell));ctx.restore();}
-function scQrBlock(ctx,q,x,y,size,o){if(!q)return;scDrawQr(ctx,q,x,y,size);const tx=x+size+size*.17;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+let scQ2=null,scQ2o=null,scW=1920;const scQrCache={};
+const scHost=u=>String(u||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,'');
+async function scQrFor(url){if(!url)return null;if(scQrCache[url])return scQrCache[url];return scQrCache[url]=await api('/api/qr?url='+encodeURIComponent(url));}
+function scQrBlock(ctx,q,x,y,size,o){if(!q)return;if(!scQ2){scQrOne(ctx,q,x,y,size,o);return;}
+  const tw=(oo,sz)=>{ctx.save();ctx.font=`500 ${oo.big}px "Cormorant Garamond"`;let w=ctx.measureText(oo.label).width;ctx.font=`400 ${oo.mid}px Jost`;w=Math.max(w,ctx.measureText(oo.host).width+oo.host.length*oo.mid*.12);ctx.restore();return sz*1.17+w;};
+  ctx.save();ctx.font=`400 ${o.small}px Jost`;const single=size*1.17+Math.max(size*2,ctx.measureText(o.smallText||'').width);ctx.restore();
+  const centered=Math.abs(x+single/2-scW/2)<scW*.12;
+  let f=.8;const mk=f=>{const a={...o,big:o.big*f,mid:o.mid*f,small:o.small*f,smallText:''},b={...a,label:scQ2o.label,host:scQ2o.host};return [a,b,tw(a,size*f),tw(b,size*f),size*.3*f];};
+  let [o1,o2,w1,w2,gap]=mk(f);const maxW=centered?scW-80*(scW/1080):scW*.36;
+  if(w1+gap+w2>maxW){f*=maxW/(w1+gap+w2);[o1,o2,w1,w2,gap]=mk(f);}
+  const s2=size*f,x0=centered?(scW-(w1+gap+w2))/2:x,y0=y+size-s2;
+  scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2);}
+function scQrOne(ctx,q,x,y,size,o){if(!q)return;scDrawQr(ctx,q,x,y,size);const tx=x+size+size*.17;ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.fillStyle=SC.cream;ctx.font=`500 ${o.big}px "Cormorant Garamond"`;ctx.fillText(o.label,tx,y+size*.42);
   ctx.fillStyle=SC.gold;ctx.font=`400 ${o.mid}px Jost`;scSpaced(ctx,o.host,tx,y+size*.42+o.mid*1.35,o.mid*.12);
   ctx.fillStyle=SC.mute;ctx.font=`400 ${o.small}px Jost`;scSpaced(ctx,o.smallText,tx,y+size*.42+o.mid*1.35+o.small*1.8,o.small*.06);}
@@ -454,6 +472,9 @@ async function scDraw(){
   try{wm=await scLoad('/img/wordmark.svg');}catch(e){}
   const bgsrc=$('#sc-bg').value;if(bgsrc){try{bg=await scLoad(bgsrc);}catch(e){}}
   if(!$('#sc-noqr').checked){try{q=await scQrGet($('#sc-qr').value.trim());}catch(e){msg.textContent=e.message;}}
+  scQ2=null;scW=W;{const on=$('#sc-qr2on').checked;$('#sc-qr2w').hidden=!on;$('#sc-qr2lw').hidden=!on;
+    const u2=$('#sc-qr2').value.trim(),h1=scHost($('#sc-qr').value),h2=scHost(u2);
+    if(on&&q&&u2&&h2!==h1){try{scQ2=await scQrFor(u2);scQ2o={label:$('#sc-qr2label').value,host:h2};}catch(e){msg.textContent=e.message;}}}
   ctx.fillStyle=SC.ink;ctx.fillRect(0,0,W,H);
   scCreditAuto(layout);
   if(layout==='art'){await scDrawArt(ctx,W,H,port,wm,q);scCreditDraw(ctx,W,H,port);return;}
