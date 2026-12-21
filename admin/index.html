@@ -359,7 +359,10 @@ async function scCutPM(){const im=await scLoad('/img/sie-gubba.webp');const k=im
   // lerret 1000×1400: veggen bak strekkes og gjøres uskarp som bakgrunn, slik at bildet alltid dekker hele feltet
   const CW=Math.round(h),CH=Math.round(h*1.4),c=document.createElement('canvas');c.width=CW;c.height=CH;const g=c.getContext('2d');
   g.fillStyle='#0D0B0A';g.fillRect(0,0,CW,CH);
-  g.save();g.filter='blur('+Math.round(40*k)+'px) brightness(.55)';g.drawImage(im,x0,0,w,h*.55,-60*k,-60*k,CW+120*k,h*.55*CH/h+120*k);g.restore();
+  // uskarp bakgrunn uten ctx.filter (virker ikke i Safari): skaler ned til noen få piksler og opp igjen
+  const sm=document.createElement('canvas');sm.width=10;sm.height=14;const sg=sm.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(im,x0,h*.08,w,h*.6,0,0,10,14);
+  const md=document.createElement('canvas');md.width=80;md.height=112;const mg=md.getContext('2d');mg.imageSmoothingQuality='high';mg.drawImage(sm,0,0,80,112);
+  g.imageSmoothingQuality='high';g.drawImage(md,0,0,CW,CH);g.fillStyle='rgba(13,11,10,.45)';g.fillRect(0,0,CW,CH);
   // skarpt utsnitt med myke kanter
   const t=document.createElement('canvas');t.width=Math.round(w);t.height=Math.round(h);const tg=t.getContext('2d');tg.drawImage(im,x0,0,w,h,0,0,w,h);
   tg.globalCompositeOperation='destination-in';const m=tg.createLinearGradient(0,0,w,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(150*k/w,'rgba(0,0,0,1)');m.addColorStop(1-110*k/w,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');tg.fillStyle=m;tg.fillRect(0,0,w,h);
