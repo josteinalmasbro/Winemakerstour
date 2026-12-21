@@ -350,7 +350,15 @@ const SC_MONTHS=['januar','februar','mars','april','mai','juni','juli','august',
 const SC_DAYS=['Søndag','Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag'];
 const SC_NUM=['Ingen','Én','To','Tre','Fire','Fem','Seks','Sju','Åtte','Ni','Ti','Elleve','Tolv'];
 const scPd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
-const scImg={};const scLoad=src=>scImg[src]||(scImg[src]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet '+src));i.src=src;}));
+const scImg={};const scLoad=src=>scImg[src]||(scImg[src]=src==='cut:petter-magne'?scCutPM():new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet '+src));i.src=src;}));
+/* Petter & Magne klippet ut av bandbildet, med myk overgang til sort */
+async function scCutPM(){const im=await scLoad('/img/sie-gubba.webp');const k=im.naturalWidth/1600,x0=572*k,x1=1045*k,h=im.naturalHeight,w=x1-x0;
+  const S=h,c=document.createElement('canvas');c.width=S;c.height=S;const g=c.getContext('2d');g.fillStyle='#0D0B0A';g.fillRect(0,0,S,S);
+  const off=(S-w)/2;g.drawImage(im,x0,0,w,h,off,0,w,h);
+  const fade=(xa,xb,from)=>{const gr=g.createLinearGradient(xa,0,xb,0);for(let i=0;i<=10;i++){const t=i/10,a=from?Math.pow(1-t,1.8):Math.pow(t,1.3);gr.addColorStop(t,'rgba(13,11,10,'+a.toFixed(3)+')');}g.fillStyle=gr;g.fillRect(xa,0,xb-xa,S);};
+  fade(off,off+150*k,true);fade(off+w-110*k,off+w,false);
+  const gb=g.createLinearGradient(0,S-220*k,0,S);gb.addColorStop(0,'rgba(13,11,10,0)');gb.addColorStop(1,'rgba(13,11,10,1)');g.fillStyle=gb;g.fillRect(0,S-220*k,S,220*k);
+  return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Kunne ikke klippe bildet'));i.src=c.toDataURL('image/jpeg',.92);});}
 let scQr=null,scQrUrl='',scInit=false,scT,scLastCity='';
 const SC={gold:'#D3BF9B',ink:'#0D0B0A',cream:'#F1E9DA',mute:'#A3978A',line:'rgba(211,191,155,.35)'};
 const scDates=()=>(content.dates||[]).filter(d=>d.date&&d.city).slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -416,7 +424,7 @@ const SC_IMGS=[
   [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.35},
    {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
   [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
-  [{src:'',label:'Ikke valgt – last opp bilde av Petter & Magne i Bildebank',credit:'',fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15}]];
+  [{src:'cut:petter-magne',label:'klippet fra bandbildet',credit:'siegubba.no',fx:.52,fy:.22,z:1.15,pfx:.52,pz:1.5,cfx:.52,cfy:.17,cz:1.7}]];
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
