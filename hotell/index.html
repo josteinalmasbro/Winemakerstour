@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hotell – Winemakers Tour</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0D0B0A;--cellar:#15120E;--cream:#F1E9DA;--gold:#D3BF9B;--mute:#A3978A;--hair:rgba(211,191,155,.28);--red:#e0a28a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:"Jost","Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.5}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+.box{max-width:400px;margin:10vh auto 40px;padding:28px;border:1px solid var(--hair);background:var(--cellar)}
+.brand{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.6rem;letter-spacing:.06em;margin:0}
+.kicker{font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:4px 0 18px}
+h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.5rem;margin:0 0 8px}
+p{margin:0 0 14px}
+.muted{color:var(--mute);font-size:.92rem}
+label{display:block;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:14px}
+input{display:block;width:100%;margin-top:6px;background:var(--ink);border:1px solid var(--hair);padding:.7em .8em;font-size:1rem;letter-spacing:0;text-transform:none}
+input.pin{font-size:1.6rem;letter-spacing:.6em;text-align:center}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;margin-top:18px;font-weight:500;font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;padding:.95em 1.4em;border:1px solid var(--gold);background:var(--gold);color:var(--ink);cursor:pointer}
+.btn:disabled{opacity:.5}
+.link{background:none;border:0;padding:0;color:var(--gold);text-decoration:underline;cursor:pointer;font-size:.92rem}
+.err{color:var(--red);min-height:1.4em;margin:10px 0 0}
+.ok{color:var(--gold);margin:10px 0 0}
+.alt{margin-top:18px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <p class="brand">Winemakers Tour</p>
+  <p class="kicker">Innlogging for hotell</p>
+
+  <form id="f-login">
+    <h2>Logg inn</h2>
+    <p class="muted">For ansatte i Strawberry som skal lage skjermer og plakater til kveldene.</p>
+    <label>E-post<input type="email" name="email" autocomplete="username" required placeholder="navn@strawberry.no"></label>
+    <label>Din kode (4 siffer)<input class="pin" type="password" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Logg inn</button>
+    <p class="err" role="alert"></p>
+    <p class="alt"><button class="link" type="button" data-go="f-link">Første gang, eller glemt koden?</button></p>
+  </form>
+
+  <form id="f-link" hidden>
+    <h2>Få innloggingslenke</h2>
+    <p class="muted">Skriv jobbadressen din. Du får en e-post med en lenke der du lager din egen 4-sifrede kode.</p>
+    <label>E-post<input type="email" name="email" autocomplete="email" required placeholder="navn@strawberry.no"></label>
+    <button class="btn" type="submit">Send lenke</button>
+    <p class="err" role="alert"></p>
+    <p class="ok" hidden></p>
+    <p class="alt"><button class="link" type="button" data-go="f-login">Tilbake til innlogging</button></p>
+  </form>
+
+  <form id="f-pin" hidden>
+    <h2>Lag din kode</h2>
+    <p class="muted">Velg fire siffer du husker. Du bruker koden sammen med e-postadressen når du logger inn.</p>
+    <label>Ny kode<input class="pin" type="password" name="pin" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password" required></label>
+    <label>Gjenta koden<input class="pin" type="password" name="pin2" inputmode="numeric" pattern="\d{4}" maxlength="4" autocomplete="new-password" required></label>
+    <button class="btn" type="submit">Lagre og logg inn</button>
+    <p class="err" role="alert"></p>
+  </form>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const show=id=>{['f-login','f-link','f-pin'].forEach(x=>$('#'+x).hidden=x!==id);const i=$('#'+id+' input');if(i)i.focus();};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const em=document.querySelector('form:not([hidden]) input[name=email]');show(b.dataset.go);const to=$('#'+b.dataset.go+' input[name=email]');if(em&&to&&!to.value)to.value=em.value;});
+async function post(data){const r=await fetch('/api/hotell',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Noe gikk galt');return j;}
+const go=()=>{location.href='/admin/?hotell';};
+const token=new URLSearchParams(location.search).get('t');
+$('#f-login').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.err'),b=f.querySelector('button[type=submit]');err.textContent='';b.disabled=true;
+  try{await post({action:'login',email:f.email.value,pin:f.pin.value});go();}catch(x){err.textContent=x.message;f.pin.value='';f.pin.focus();}finally{b.disabled=false;}};
+$('#f-link').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.err'),ok=f.querySelector('.ok'),b=f.querySelector('button[type=submit]');err.textContent='';ok.hidden=true;b.disabled=true;
+  try{await post({action:'link',email:f.email.value});ok.textContent='Sjekk e-posten din. Lenken virker i 24 timer.';ok.hidden=false;}catch(x){err.textContent=x.message;}finally{b.disabled=false;}};
+$('#f-pin').onsubmit=async e=>{e.preventDefault();const f=e.target,err=f.querySelector('.err'),b=f.querySelector('button[type=submit]');err.textContent='';
+  if(!/^\d{4}$/.test(f.pin.value)){err.textContent='Koden må være fire siffer.';return;}
+  if(f.pin.value!==f.pin2.value){err.textContent='Kodene er ikke like.';return;}
+  b.disabled=true;try{await post({action:'setpin',token,pin:f.pin.value});history.replaceState(null,'','/hotell/');go();}catch(x){err.textContent=x.message;}finally{b.disabled=false;}};
+if(token)show('f-pin');
+else fetch('/api/hotell',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.loggedIn)go();else show('f-login');}).catch(()=>show('f-login'));
+</script>
+</body>
+</html>
