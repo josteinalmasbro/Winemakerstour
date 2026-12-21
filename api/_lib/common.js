@@ -87,6 +87,34 @@ export function isAdmin(request) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Hotellansatte (skjermgeneratoren): egen informasjonskapsel med e-post
+const HCOOKIE = 'wmt_hotel';
+const HDAYS = 14;
+export function makeHotelCookie(email) {
+  const v = Buffer.from(email).toString('base64url') + '.' + String(Date.now() + HDAYS * 864e5);
+  return `${HCOOKIE}=${v}.${sign('hotel:' + v)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${HDAYS * 86400}`;
+}
+export function clearHotelCookie() {
+  return `${HCOOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+export function hotelEmail(request) {
+  if (!process.env.SESSION_SECRET) return '';
+  const cookie = request.headers.get('cookie') || '';
+  const m = cookie.match(new RegExp('(?:^|;\\s*)' + HCOOKIE + '=([^;]+)'));
+  if (!m) return '';
+  const parts = m[1].split('.');
+  if (parts.length !== 3) return '';
+  const v = parts[0] + '.' + parts[1];
+  if (Number(parts[1]) < Date.now()) return '';
+  const a = Buffer.from(parts[2]);
+  const b = Buffer.from(sign('hotel:' + v));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return '';
+  try { return Buffer.from(parts[0], 'base64url').toString(); } catch { return ''; }
+}
+export function isStaff(request) {
+  return isAdmin(request) || !!hotelEmail(request);
+}
+
 export function passwordMatches(input) {
   const pw = process.env.ADMIN_PASSWORD || '';
   if (!pw || typeof input !== 'string') return false;
