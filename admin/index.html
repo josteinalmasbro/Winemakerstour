@@ -613,7 +613,7 @@ function scFocus(ctx,img,x,y,w,h,fx,fy,z){const s=Math.max(w/img.naturalWidth,h/
   let ix=x+w/2-fx*iw,iy=y+h/2-fy*ih;ix=Math.min(x,Math.max(x+w-iw,ix));iy=Math.min(y,Math.max(y+h-ih,iy));ctx.drawImage(img,ix,iy,iw,ih);}
 async function scDrawArt(ctx,W,H,port,wm,q){
   const sel=scArtImgs();const imgs=await Promise.all(sel.map(a=>a.src?scLoad(a.src).catch(()=>null):null));
-  const X0=port?60:780,X1=W+40,top=0,bot=port?1060:H,sk=port?70:95,gap=port?12:16;
+  const X0=port?-8:780,X1=W+40,top=0,bot=port?1060:H,sk=port?70:95,gap=port?12:16;
   const pw=(X1-X0+sk)/3;
   SC_ART.forEach((a,i)=>{const xa=X0+i*pw+gap/2,xb=X0+(i+1)*pw-gap/2;
     ctx.save();ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xb,top);ctx.lineTo(xb-sk,bot);ctx.lineTo(xa-sk,bot);ctx.closePath();ctx.clip();
@@ -625,7 +625,7 @@ async function scDrawArt(ctx,W,H,port,wm,q){
     let nx=(xa+xb)/2-sk*.82;const ny=bot-(port?70:84);
     ctx.save();ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=14;ctx.textAlign='center';
     
-    ctx.fillStyle=SC.gold;let fs=port?15:14,maxw=(xb-xa)-24,nm=a.name.toUpperCase();const wOf=()=>{ctx.font=`500 ${fs}px Jost`;return ctx.measureText(nm).width+nm.length*fs*.22;};while(wOf()>maxw&&fs>9)fs-=.5;const nx2=Math.min(nx,W-wOf()/2-20);ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${port?42:38}px "Cormorant Garamond"`;ctx.fillText(a.band,nx2,ny);ctx.fillStyle=SC.gold;ctx.font=`500 ${fs}px Jost`;scSpaced(ctx,nm,nx2,ny+(port?34:30),fs*.22,'center');ctx.restore();});
+    ctx.fillStyle=SC.gold;let fs=port?15:14,maxw=(xb-xa)-24,nm=a.name.toUpperCase();const wOf=()=>{ctx.font=`500 ${fs}px Jost`;return ctx.measureText(nm).width+nm.length*fs*.22;};while(wOf()>maxw&&fs>9)fs-=.5;let nx2=Math.min(nx,W-wOf()/2-20);{ctx.font=`italic 500 ${port?42:38}px "Cormorant Garamond"`;const bw=Math.max(ctx.measureText(a.band).width,wOf());nx2=Math.max(nx2,bw/2+28);}ctx.fillStyle=SC.cream;ctx.font=`italic 500 ${port?42:38}px "Cormorant Garamond"`;ctx.fillText(a.band,nx2,ny);ctx.fillStyle=SC.gold;ctx.font=`500 ${fs}px Jost`;scSpaced(ctx,nm,nx2,ny+(port?34:30),fs*.22,'center');ctx.restore();});
   if(port){const g=ctx.createLinearGradient(0,bot-120,0,bot+40);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,1)');ctx.fillStyle=g;ctx.fillRect(0,bot-120,W,160);}
   const ds=scDates();const d=ds.find(x=>x.id===$('#sc-city').value);
   const kicker=$('#sc-kicker').value.trim().toUpperCase();
