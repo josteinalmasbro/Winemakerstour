@@ -468,7 +468,7 @@ const SC_IMGS=[
   [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.535,fy:.3,z:1,pfx:.535,pz:1,cfx:.535,cfy:.3,cz:1.35},
    {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
   [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
-  [{src:'cut:petter-magne',label:'helfigur',credit:'siegubba.no',fx:.5,fy:.24,z:1,pfx:.5,pz:1.2,az:1.08,apz:1,afx:.5,cfx:.5,cfy:.21,cz:2.1}]];
+  [{src:'cut:petter-magne',label:'helfigur',credit:'siegubba.no',fx:.5,fy:.24,z:1,pfx:.5,pz:1.2,az:1.08,apz:1,afx:.5,cfx:.5,cfy:.31,cz:2.3}]];
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
