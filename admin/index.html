@@ -355,7 +355,8 @@ const SC_NUM=['Ingen','Én','To','Tre','Fire','Fem','Seks','Sju','Åtte','Ni','T
 const scPd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
 const scImg={};const scLoad=src=>scImg[src]||(scImg[src]=src==='cut:petter-magne'?scCutPM():new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet '+src));i.src=src;}));
 /* Petter & Magne klippet ut av bandbildet, med myk overgang til sort */
-async function scCutPM(){const im=await scLoad('/img/sie-gubba.webp');
+async function scCutPM(){const bk=scBank.find(x=>/petter|magne/i.test(x.name));if(bk)return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Fant ikke bildet i Bildebank'));i.src='/api/media?path='+encodeURIComponent(bk.path);}); // eget bilde i Bildebank («petter»/«magne» i navnet) brukes foran utklippet
+  const im=await scLoad('/img/sie-gubba.webp');
   // Utklipp av Petter & Magne på 1000×1400 med bakgrunnsveggen forlenget over hele flaten (tekstur fra ren vegg i bandbildet)
   const SW=1600,SH=1000,S=document.createElement('canvas');S.width=SW;S.height=SH;const sx=S.getContext('2d');sx.drawImage(im,0,0,SW,SH);const sd=sx.getImageData(0,0,SW,SH).data;
   const x0=572,x1=1045,w=x1-x0,CW=1000,CH=1400,off=Math.floor((CW-w)/2),top=140;
@@ -456,7 +457,7 @@ const SC_IMGS=[
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
-async function scFillImgs(){try{scBank=(await api('/api/media',{cache:'no-store'})).items.filter(x=>/\.(jpe?g|png|webp)$/i.test(x.path)&&!/^skjerm-/.test(x.name));}catch(e){scBank=[];}
+async function scFillImgs(){try{scBank=(await api('/api/media',{cache:'no-store'})).items.filter(x=>/\.(jpe?g|png|webp)$/i.test(x.path)&&!/^skjerm-/.test(x.name));}catch(e){scBank=[];}delete scImg['cut:petter-magne'];
   const bankOpts=scBank.map(x=>`<option value="/api/media?path=${encodeURIComponent(x.path)}">Bildebank: ${esc(x.name)}</option>`).join('');
   [0,1,2].forEach(i=>{const el=$('#sc-img'+i);const cur=el.value;el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.src?SC_PICKNAME[i]+' – '+x.label:x.label)}</option>`).join('')+bankOpts;if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;
     else if(i===2){const pm=scBank.find(x=>/petter|magne/i.test(x.name));if(pm)el.value='/api/media?path='+encodeURIComponent(pm.path);}});
