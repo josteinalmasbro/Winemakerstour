@@ -159,7 +159,8 @@ input[hidden],label[hidden]{display:none!important}
       <div class="scr">
         <div class="card scr-ctl">
           <label>Format<select id="sc-format"><optgroup label="Skjerm og nett"><option value="land">Infoskjerm liggende 16:9 (1920 × 1080)</option><option value="port">Infoskjerm stående 9:16 (1080 × 1920)</option><option value="banner">Toppbilde billettside / skjerm 16:9 i 4K (3840 × 2160)</option><option value="sq">Kvadrat 1080 × 1080 (sosiale medier)</option></optgroup><optgroup label="Utskrift (300 dpi)"><option value="a5">Plakat A5 stående (1748 × 2480)</option><option value="a4">Plakat A4 stående (2480 × 3508)</option><option value="a3">Plakat A3 stående (3508 × 4961)</option></optgroup></select></label>
-          <label>Bilder<select id="sc-pick"><option value="art">Alle tre artistene – skrå bilder</option><option value="circ">Alle tre artistene – portretter i sirkler</option><option value="labels">Alle tre artistene – etiketter</option><option value="0">Arne Hurlen (Postgirobygget)</option><option value="1">Ulf Risnes (Tre Små Kinesere)</option><option value="2">Petter &amp; Magne (Sie Gubba)</option></select></label>
+          <label>Bilder<select id="sc-pick"><option value="art">Alle tre – skrå bilder</option></select></label>
+          <div id="sc-imgsw" hidden><label id="sc-img0w">Bilde av Arne i kollasjen<select id="sc-img0"></select></label><label id="sc-img1w">Bilde av Ulf i kollasjen<select id="sc-img1"></select></label><label id="sc-img2w">Bilde av Petter &amp; Magne i kollasjen<select id="sc-img2"></select></label></div>
           <label hidden>Artister<select id="sc-artist"><option value="all">Alle tre (kollasje)</option><option value="0">Arne Hurlen (Postgirobygget)</option><option value="1">Ulf Risnes (Tre Små Kinesere)</option><option value="2">Petter &amp; Magne (Sie Gubba)</option></select></label>
           <label id="sc-cityw">Kveld<select id="sc-city"></select></label>
           <label hidden>Utforming<select id="sc-layout"></select></label>
@@ -167,7 +168,7 @@ input[hidden],label[hidden]{display:none!important}
           <label id="sc-titlew">Overskrift<input id="sc-title" maxlength="80"></label>
           <label id="sc-bodyw">Tekst<textarea id="sc-body" maxlength="400" style="min-height:90px"></textarea></label>
           <label hidden>Bakgrunn<select id="sc-bg"><option value="/img/scene.webp">Konsertsal (dempet)</option><option value="">Ingen bilde</option></select></label>
-          <div id="sc-imgsw" hidden><label id="sc-img0w">Bilde – Arne Hurlen<select id="sc-img0"></select></label><label id="sc-img1w">Bilde – Ulf Risnes<select id="sc-img1"></select></label><label id="sc-img2w">Bilde – Petter &amp; Magne<select id="sc-img2"></select></label></div>
+          
           <label>QR-lenke<span style="display:flex;gap:8px;align-items:stretch"><input id="sc-qr" type="url" style="flex:1;min-width:0"><button class="btn line small" type="button" id="sc-qrtest" title="Åpner lenken i en ny fane">Test ↗</button></span></label>
           <label>Tekst ved QR-koden<input id="sc-qrlabel" maxlength="40"></label>
           <label>Liten tekst ved QR-koden<input id="sc-qrsmall" maxlength="80"></label>
@@ -394,21 +395,28 @@ function scRows(ctx,rows,x,y,w,rowH,f,hl){
   const by=y+rows.length*rowH;ctx.beginPath();ctx.moveTo(x,by+.5);ctx.lineTo(x+w,by+.5);ctx.stroke();}
 
 const SC_IMGS=[
-  [{src:'/img/skjerm/arne-portrett.jpg',label:'Arne – portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.35},
-   {src:'/img/arne-hurlen.webp',label:'Arne synger (nettsiden)',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2},
-   {src:'/img/arne-skisse.webp',label:'Arne – tegning',credit:'',fx:.5,fy:.35,z:1,pfx:.5,pz:1,cfx:.47,cfy:.38,cz:1.25}],
-  [{src:'/img/ulf-risnes.webp',label:'Ulf synger (nettsiden)',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
+  [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.35},
+   {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
+  [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
   [{src:'',label:'Ikke valgt – last opp bilde av Petter & Magne i Bildebank',credit:'',fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15}]];
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
 async function scFillImgs(){try{scBank=(await api('/api/media',{cache:'no-store'})).items.filter(x=>/\.(jpe?g|png|webp)$/i.test(x.path)&&!/^skjerm-/.test(x.name));}catch(e){scBank=[];}
   const bankOpts=scBank.map(x=>`<option value="/api/media?path=${encodeURIComponent(x.path)}">Bildebank: ${esc(x.name)}</option>`).join('');
-  [0,1,2].forEach(i=>{const el=$('#sc-img'+i);const cur=el.value;el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.label)}</option>`).join('')+bankOpts;if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;
+  [0,1,2].forEach(i=>{const el=$('#sc-img'+i);const cur=el.value;el.innerHTML=SC_IMGS[i].map(x=>`<option value="${x.src}">${esc(x.src?SC_PICKNAME[i]+' – '+x.label:x.label)}</option>`).join('')+bankOpts;if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;
     else if(i===2){const pm=scBank.find(x=>/petter|magne/i.test(x.name));if(pm)el.value='/api/media?path='+encodeURIComponent(pm.path);}});
   const bg=$('#sc-bg');const curb=bg.value;scSyncLayouts();bg.querySelectorAll('option[data-bank]').forEach(o=>o.remove());
   scBank.forEach(x=>{const o=document.createElement('option');o.dataset.bank='1';o.value='/api/media?path='+encodeURIComponent(x.path);o.textContent='Bildebank: '+x.name;bg.insertBefore(o,bg.querySelector('option[value=""]'));});
-  if(curb)bg.value=curb;}
+  if(curb)bg.value=curb;scFillPick();}
+const SC_PICKNAME=['Arne Hurlen','Ulf Risnes','Petter & Magne'];
+const SC_PICKKEY=[/arne|hurlen/i,/ulf|risnes/i,/petter|magne/i];
+function scFillPick(){const el=$('#sc-pick'),cur=el.value;
+  const coll=[['art','Alle tre – skrå bilder'],['circ','Alle tre – portretter i sirkler'],['labels','Alle tre – etiketter (som på nettsiden)']];
+  let h='<optgroup label="Kollasje med alle tre">'+coll.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')+'</optgroup>';
+  [0,1,2].forEach(i=>{const opts=SC_IMGS[i].filter(x=>x.src).map(x=>[x.src,x.label]).concat(scBank.filter(x=>SC_PICKKEY[i].test(x.name)).map(x=>['/api/media?path='+encodeURIComponent(x.path),x.name.replace(/\.[^.]+$/,'')]));
+    h+=`<optgroup label="${esc(SC_PICKNAME[i])}">`+(opts.length?opts.map(([v,t])=>`<option value="${i}|${esc(v)}">${esc(SC_PICKNAME[i]+' – '+t)}</option>`).join(''):`<option value="${i}|">${esc(SC_PICKNAME[i])} – last opp bilde i Bildebank</option>`)+'</optgroup>';});
+  el.innerHTML=h;if(cur&&[...el.options].some(o=>o.value===cur))el.value=cur;else if(/^\d/.test(cur)){const o=[...el.options].find(o=>o.value.startsWith(cur.split('|')[0]+'|'));if(o)el.value=o.value;}}
 const SC_CREDITS={'/img/scene.webp':'Foto: Soldatnytt (CC BY 2.0)','/img/ulf-risnes.webp':'Foto: Stein Langørgen (CC BY 4.0)','/img/sie-gubba.webp':'Foto: siegubba.no','/img/arne-hurlen.webp':'Foto: Dmitry Valberg (CC BY 2.0)'};
 let scCreditText='';
 const scCredNorm=c=>String(c||'').replace(/^\s*Foto:\s*/i,'').trim();
@@ -430,7 +438,8 @@ function scSyncLayouts(){const a=$('#sc-artist').value,el=$('#sc-layout'),cur=el
   const want=list.map(x=>x[0]).join('|');if(el.dataset.set!==want){el.innerHTML=list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');el.dataset.set=want;el.value=list.some(x=>x[0]===cur)?cur:list[0][0];}}
 async function scDraw(){
   const msg=$('#sc-msg');msg.textContent='';
-  {const pk=$('#sc-pick').value,one=/^\d$/.test(pk);$('#sc-artist').value=one?pk:'all';scSyncLayouts();$('#sc-layout').value=one?'solo':pk;}
+  {const pk=$('#sc-pick').value,one=/^\d\|/.test(pk);if(one){const i=pk[0],src=pk.slice(2),el=$('#sc-img'+i);if([...el.options].some(o=>o.value===src))el.value=src;}
+    $('#sc-artist').value=one?pk[0]:'all';scSyncLayouts();$('#sc-layout').value=one?'solo':pk;}
   let fmt=$('#sc-format').value,layout=$('#sc-layout').value;
   if(['a3','a4','a5','sq'].includes(fmt)&&!['circ','labels','solo'].includes(layout)){$('#sc-layout').value=layout='circ';$('#sc-pick').value='circ';msg.textContent='Skrå bilder finnes bare for skjermformatene – byttet til portretter i sirkler.';}
   const port=!['land','banner'].includes(fmt);
@@ -438,7 +447,7 @@ async function scDraw(){
     if(key!==scLastCity){scLastCity=key;if(cd&&cd.ticketUrl){$('#sc-qr').value=cd.ticketUrl;$('#sc-qrlabel').value='Kjøp billetter';$('#sc-qrsmall').value='Skann koden og kjøp billetter · 18 år';}
       else{$('#sc-qr').value='https://winemakerstour.no/#turne';$('#sc-qrlabel').value='Billetter og info';$('#sc-qrsmall').value=cd?'Skann koden for billetter og info · 18 år':'Skann koden og velg din kveld · 18 år';}}}
   const multi=['art','circ','labels'].includes(layout),solo=layout==='solo';
-  $('#sc-titlew').hidden=true;$('#sc-bodyw').hidden=true;
+  $('#sc-titlew').hidden=true;$('#sc-bodyw').hidden=true;$('#sc-imgsw').hidden=!multi;
   const SZ={land:[1920,1080,1],banner:[1920,1080,2],port:[1080,1920,1],sq:[1080,1080,1],a5:[2480,3508,1748/2480,2480/3508],a4:[2480,3508,1],a3:[2480,3508,3508/2480,4961/3508]}[fmt];const W=SZ[0],H=SZ[1],K=SZ[2],KY=SZ[3]||K;const c=$('#sc-canvas');c.width=Math.round(W*K);c.height=Math.round(H*KY);const ctx=c.getContext('2d');ctx.setTransform(K,0,0,KY,0,0);ctx.imageSmoothingQuality='high';
   await Promise.all(['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','400 30px Jost','500 30px Jost'].map(f=>document.fonts.load(f))).catch(()=>{});
   let wm,bg,q;
