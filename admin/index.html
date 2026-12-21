@@ -424,7 +424,7 @@ const SC_IMGS=[
   [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.5,fy:.3,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.35},
    {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
   [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
-  [{src:'cut:petter-magne',label:'klippet fra bandbildet',credit:'siegubba.no',fx:.52,fy:.22,z:1.15,pfx:.52,pz:1.5,cfx:.52,cfy:.17,cz:1.7}]];
+  [{src:'cut:petter-magne',label:'klippet fra bandbildet',credit:'siegubba.no',fx:.5,fy:.22,z:1.15,pfx:.52,pz:1.5,az:.72,apz:.74,afx:.56,cfx:.52,cfy:.17,cz:1.7}]];
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
@@ -571,7 +571,7 @@ async function scDrawArt(ctx,W,H,port,wm,q){
   SC_ART.forEach((a,i)=>{const xa=X0+i*pw+gap/2,xb=X0+(i+1)*pw-gap/2;
     ctx.save();ctx.beginPath();ctx.moveTo(xa,top);ctx.lineTo(xb,top);ctx.lineTo(xb-sk,bot);ctx.lineTo(xa-sk,bot);ctx.closePath();ctx.clip();
     ctx.fillStyle='#15120E';ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
-    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';{const f=sel[i];scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?f.pfx:f.fx,f.fy,port?f.pz:f.z);}ctx.filter='none';}else scPlaceholder(ctx,xa-sk,top,xb-xa+sk,bot-top);
+    if(imgs[i]){ctx.filter='saturate(.75) sepia(.12) brightness(.9) contrast(1.05)';{const f=sel[i];scFocus(ctx,imgs[i],xa-sk,top,xb-xa+sk,bot-top,port?f.pfx:(f.afx??f.fx),f.fy,port?(f.apz??f.pz):(f.az??f.z));}ctx.filter='none';}else scPlaceholder(ctx,xa-sk,top,xb-xa+sk,bot-top);
     const g=ctx.createLinearGradient(0,bot-(port?330:360),0,bot);g.addColorStop(0,'rgba(13,11,10,0)');g.addColorStop(1,'rgba(13,11,10,.85)');ctx.fillStyle=g;ctx.fillRect(xa-sk,top,xb-xa+sk,bot-top);
     if(port){const g2=ctx.createLinearGradient(0,0,0,220);g2.addColorStop(0,'rgba(13,11,10,.45)');g2.addColorStop(1,'rgba(13,11,10,0)');ctx.fillStyle=g2;ctx.fillRect(xa-sk,0,xb-xa+sk,220);}
     ctx.restore();
