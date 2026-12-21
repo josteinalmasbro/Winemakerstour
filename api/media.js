@@ -1,5 +1,5 @@
 import { get, put, list, del } from '@vercel/blob';
-import { json, isAdmin, readJsonBlob, writeJsonBlob } from './_lib/common.js';
+import { json, isAdmin, isStaff, readJsonBlob, writeJsonBlob } from './_lib/common.js';
 
 // Bildebank: filer i Blob under media/
 const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif', pdf: 'application/pdf' };
@@ -7,7 +7,7 @@ const safe = (n) => String(n || 'bilde').normalize('NFKD').replace(/[\u0300-\u03
   .replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'bilde';
 
 export async function GET(request) {
-  if (!isAdmin(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
+  if (!isStaff(request)) return json({ error: 'Ikke innlogget' }, { status: 401 });
   const u = new URL(request.url);
   const path = u.searchParams.get('path');
   if (path) {
