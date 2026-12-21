@@ -496,7 +496,7 @@ function scCreditAuto(layout){const artist=$('#sc-artist').value;let used=[];
   if(layout==='solo'){const i=+artist;used=[{who:SC_ART[i].name,src:scArtImgs()[i].src}];}
   else if(['art','circ','labels'].includes(layout)){const im=scArtImgs();used=SC_ART.map((a,i)=>({who:a.name,src:im[i].src}));}
   else{const v=$('#sc-bg').value;if(v)used=[{who:'bakgrunnsbildet',src:v}];}
-  const noPM=used.some(u=>!u.src&&u.who==='Petter Øien & Magne Almås');used=used.filter(u=>u.src);
+  const noPM=used.some(u=>!u.src&&u.who==='Magne Almås & Petter Øien');used=used.filter(u=>u.src);
   const creds=[...new Set(used.map(u=>scCreditFor(u.src)).filter(Boolean))];
   const miss=used.filter(u=>!scCreditFor(u.src)).map(u=>u.who);
   scCreditText=creds.length?'Foto: '+creds.join(' · '):'';
@@ -604,7 +604,7 @@ async function scDrawSolo(ctx,W,H,wm,q){
   ctx.shadowBlur=0;}
 
 /* artistene i skrå paneler */
-const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',band:'Postgirobygget',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',band:'Tre Små Kinesere',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'',name:'Petter Øien & Magne Almås',band:'Sie Gubba',credit:'',fx:.5,fy:.33,z:1,pfx:.5,pz:1.0}];
+const SC_ART=[{src:'/img/arne-hurlen.webp',name:'Arne Hurlen',band:'Postgirobygget',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1.0},{src:'/img/ulf-risnes.webp',name:'Ulf Risnes',band:'Tre Små Kinesere',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1.0},{src:'',name:'Magne Almås & Petter Øien',band:'Sie Gubba',credit:'',fx:.5,fy:.33,z:1,pfx:.5,pz:1.0}];
 function scPlaceholder(ctx,x,y,w,h){ctx.save();ctx.fillStyle='#17130F';ctx.fillRect(x,y,w,h);const d=Math.min(w,h)*.32;ctx.translate(x+w/2-d/2,y+h*.42-d/2);ctx.scale(d/100,d/100);ctx.fillStyle='rgba(211,191,155,.18)';ctx.fill(new Path2D(GLASS));ctx.restore();}
 /* som scFocus, men legger fokuspunktet (hodet) midt på cx – brukes i de skrå panelene */
 function scFocusC(ctx,img,x,y,w,h,fx,fy,z,cx){const s=Math.max(w/img.naturalWidth,h/img.naturalHeight)*z;const iw=img.naturalWidth*s,ih=img.naturalHeight*s;
