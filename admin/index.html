@@ -74,6 +74,7 @@ input[hidden],label[hidden]{display:none!important}
 .scr-prev{position:sticky;top:80px}
 .scr-prev canvas{display:block;width:auto;height:auto;max-width:100%;max-height:78vh;margin:0 auto;border:1px solid var(--hair)}
 @media (max-width:860px){.scr{grid-template-columns:1fr}.scr-prev{position:static}}
+body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #sc-bank,body.hotel #savebar{display:none!important}
 </style>
 </head>
 <body>
@@ -86,6 +87,7 @@ input[hidden],label[hidden]{display:none!important}
     <button class="btn" type="submit">Logg inn</button>
     <p class="err" id="loginerr" role="alert"></p>
   </form>
+  <p class="muted" style="margin-top:18px">Jobber du på et av hotellene? <a href="/hotell/">Logg inn her</a>.</p>
 </section>
 
 <div id="appview" hidden>
@@ -101,6 +103,7 @@ input[hidden],label[hidden]{display:none!important}
       <button role="tab" aria-selected="false" data-tab="screens">Skjermer</button>
       <button role="tab" aria-selected="false" data-tab="qr">QR-kode</button>
       <button role="tab" aria-selected="false" data-tab="bank">Bildebank</button>
+      <button role="tab" aria-selected="false" data-tab="hotel">Hotelltilgang</button>
     </div>
 
     <section class="panel" id="panel-news">
@@ -157,8 +160,20 @@ input[hidden],label[hidden]{display:none!important}
       <table><thead><tr><th>E-post</th><th>Navn</th><th class="when">Påmeldt</th><th>Status</th></tr></thead><tbody id="subrows"></tbody></table>
       <p class="help" style="margin-top:14px">Reservekopi: alle påmeldinger lagres også på nettsiden. <a href="/api/subscribers?format=csv">Last ned som CSV</a>.</p>
     </section>
+    <section class="panel" id="panel-hotel" hidden>
+      <p class="help">Ansatte med e-post på @strawberry.no kan logge inn på <a href="/hotell/" target="_blank" rel="noopener">winemakerstour.no/hotell</a> og bruke Skjermer og QR-kode, ikke resten av admin. Første gang får de en e-post med en lenke der de lager sin egen 4-sifrede kode. Glemmer de koden, ber de om en ny lenke.</p>
+      <div class="card">
+        <h2 style="font-size:1.4rem;margin-bottom:6px">E-post (MailerSend)</h2>
+        <p class="muted" id="ht-mail">–</p>
+        <label>API-nøkkel fra MailerSend<input type="password" id="ht-key" autocomplete="off"></label>
+        <div class="tools" style="justify-content:flex-start;margin-top:10px"><button class="btn small" type="button" id="ht-keysave">Lagre nøkkel</button></div>
+        <p class="muted" id="ht-msg"></p>
+      </div>
+      <table><thead><tr><th>E-post</th><th>Registrert</th><th>Sist innlogget</th><th></th></tr></thead><tbody id="ht-users"></tbody></table>
+    </section>
+
     <section class="panel" id="panel-screens" hidden>
-      <p class="help">Lag bilder til infoskjermer hos hotellene. Turnédatoene hentes fra fanen «Turnédatoer», så bildet er alltid oppdatert. Last ned og send filen til hotellet.</p>
+      <p class="help">Lag bilder til infoskjermer hos hotellene. Turnédatoene hentes automatisk, så bildet er alltid oppdatert. Last ned og send filen til hotellet.</p>
       <div class="scr">
         <div class="card scr-ctl">
           <label>Format<select id="sc-format"><optgroup label="Skjerm og nett"><option value="land">Infoskjerm liggende 16:9 (1920 × 1080)</option><option value="port">Infoskjerm stående 9:16 (1080 × 1920)</option><option value="banner">Toppbilde billettside / skjerm 16:9 i 4K (3840 × 2160)</option><option value="sq">Kvadrat 1080 × 1080 (sosiale medier)</option></optgroup><optgroup label="Utskrift (300 dpi)"><option value="a5">Plakat A5 stående (1748 × 2480)</option><option value="a4">Plakat A4 stående (2480 × 3508)</option><option value="a3">Plakat A3 stående (3508 × 4961)</option></optgroup></select></label>
@@ -262,7 +277,7 @@ function renderDates(){const box=$('#datelist');box.replaceChildren();content.da
 $('#addnews').onclick=()=>{content.news.unshift({id:uid(),date:today(),title:'',text:'',linkUrl:'',linkLabel:''});renderNews();mark();$('#newslist input[data-k=title]').focus();};
 $('#adddate').onclick=()=>{content.dates.push({id:uid(),date:'',city:'',venue:'',ticketUrl:'',status:''});renderDates();mark();};
 
-async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});if(r.status===401){showLogin();throw new Error('Ikke innlogget');}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Noe gikk galt');return j;}
+async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});if(r.status===401){if(document.body.classList.contains('hotel'))location.href='/hotell/';else showLogin();throw new Error('Ikke innlogget');}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Noe gikk galt');return j;}
 async function load(){content=await api('/api/content?fresh=1',{cache:'no-store'});renderNews();renderDates();dirty=false;status('Alt er lagret',content.updatedAt?'ok':'');}
 $('#save').onclick=async()=>{
   for(const n of content.news){if(!n.title.trim()){alert('En nyhet mangler overskrift.');return;}}
@@ -453,7 +468,7 @@ const SC_IMGS=[
   [{src:'/img/skjerm/arne-portrett.jpg',label:'portrett',credit:'',fx:.535,fy:.3,z:1,pfx:.535,pz:1,cfx:.535,cfy:.3,cz:1.35},
    {src:'/img/arne-hurlen.webp',label:'synger',credit:'Dmitry Valberg (CC BY 2.0)',fx:.56,fy:.28,z:1.15,pfx:.53,pz:1,cfx:.58,cfy:.26,cz:2.2}],
   [{src:'/img/ulf-risnes.webp',label:'synger',credit:'Stein Langørgen (CC BY 4.0)',fx:.5,fy:.3,z:1.05,pfx:.47,pz:1,cfx:.53,cfy:.26,cz:1.9}],
-  [{src:'cut:petter-magne',label:'klippet fra bandbildet',credit:'siegubba.no',fx:.5,fy:.24,z:1,pfx:.5,pz:1.2,az:1.08,apz:1,afx:.5,cfx:.5,cfy:.21,cz:2.1}]];
+  [{src:'cut:petter-magne',label:'helfigur',credit:'siegubba.no',fx:.5,fy:.24,z:1,pfx:.5,pz:1.2,az:1.08,apz:1,afx:.5,cfx:.5,cfy:.21,cz:2.1}]];
 let scBank=[];
 function scArtImgs(){return [0,1,2].map(i=>{const v=$('#sc-img'+i).value;const b=SC_IMGS[i].find(x=>x.src===v);if(b)return b;const m=scBank.find(x=>'/api/media?path='+encodeURIComponent(x.path)===v);
   return {src:v,label:'',credit:(m&&m.credit||'').replace(/^Foto:\s*/,''),fx:.5,fy:.33,z:1,pfx:.5,pz:1,cfx:.5,cfy:.3,cz:1.15};});}
@@ -689,7 +704,7 @@ async function qrSave(kind){await qrDraw();if(!qrData)return;
 /* ---------- bildebank ---------- */
 const fmtSize=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' kB';
 async function bankUpload(blob,name){const r=await fetch('/api/media',{method:'POST',credentials:'same-origin',headers:{'x-filename':encodeURIComponent(name),'content-type':blob.type||'application/octet-stream'},body:blob});
-  const j=await r.json().catch(()=>({}));if(r.status===401){showLogin();throw new Error('Ikke innlogget');}if(!r.ok)throw new Error(j.error||'Opplasting feilet');return j;}
+  const j=await r.json().catch(()=>({}));if(r.status===401){if(document.body.classList.contains('hotel'))location.href='/hotell/';else showLogin();throw new Error('Ikke innlogget');}if(!r.ok)throw new Error(j.error||'Opplasting feilet');return j;}
 async function bankLoad(){const g=$('#bank-grid');g.replaceChildren();$('#bank-msg').textContent='Henter …';
   try{const {items}=await api('/api/media',{cache:'no-store'});$('#bank-msg').textContent=items.length?items.length+' filer':'Bildebanken er tom.';
     items.forEach(it=>{const f=document.createElement('figure');const isImg=/\.(jpe?g|png|webp|gif|svg)$/i.test(it.path);
@@ -794,12 +809,29 @@ async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
-  $('#savebar').hidden=['subs','screens','qr','bank'].includes(b.dataset.tab);
+  $('#savebar').hidden=['subs','screens','qr','bank','hotel'].includes(b.dataset.tab);
+  if(b.dataset.tab==='hotel')htLoad().catch(e=>alert(e.message));
   if(b.dataset.tab==='bank')bankLoad();
   if(b.dataset.tab==='qr')qrOpen();
   if(b.dataset.tab==="screens")scOpen();
   if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
 });
+async function htLoad(){const j=await api('/api/hotell?list=1',{cache:'no-store'});
+  $('#ht-mail').textContent=j.mail.connected?'Koblet til. Innloggingsmailen sendes fra '+j.mail.from+'.':'Ikke koblet til ennå. Lim inn API-nøkkelen fra MailerSend, ellers får ikke hotellene innloggingsmail.';
+  const tb=$('#ht-users');tb.innerHTML='';
+  if(!j.users.length){tb.innerHTML='<tr><td colspan="4" class="muted">Ingen har registrert seg ennå.</td></tr>';return;}
+  j.users.forEach(u=>{const tr=document.createElement('tr');const td=t=>{const e=document.createElement('td');e.textContent=t;return e;};
+    tr.append(td(u.email),td(u.pending?'Venter på kode':fmtWhen(u.createdAt)),td(u.lastLogin&&!u.pending?fmtWhen(u.lastLogin):''));
+    const c=document.createElement('td'),b=document.createElement('button');b.className='btn danger small';b.type='button';b.textContent='Fjern';
+    b.onclick=async()=>{if(!confirm('Fjerne tilgangen til '+u.email+'? Personen må be om en ny lenke for å komme inn igjen.'))return;try{await api('/api/hotell?email='+encodeURIComponent(u.email),{method:'DELETE'});htLoad();}catch(e){alert(e.message);}};
+    c.append(b);tr.append(c);tb.append(tr);});}
+$('#ht-keysave').onclick=async()=>{const k=$('#ht-key').value.trim();if(!k){$('#ht-msg').textContent='Lim inn nøkkelen først.';return;}$('#ht-msg').textContent='Lagrer …';
+  try{await api('/api/hotell',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'mailkey',key:k})});$('#ht-key').value='';$('#ht-msg').textContent='Lagret.';htLoad();}catch(e){$('#ht-msg').textContent=e.message;}};
+async function showHotel(email){document.body.classList.add('hotel');$('#loginview').hidden=true;$('#appview').hidden=false;
+  $('header h1 small').textContent='Hotell';$('#logout').onclick=async()=>{await fetch('/api/hotell',{method:'DELETE'});location.href='/hotell/';};
+  $('#logout').title='Innlogget som '+email;
+  try{await load();}catch(e){}
+  document.querySelector('.tabs button[data-tab=screens]').click();}
 function showLogin(){$('#appview').hidden=true;$('#loginview').hidden=false;$('#loginform input').focus();}
 async function showApp(){$('#loginview').hidden=true;$('#appview').hidden=false;await load();}
 $('#loginform').onsubmit=async e=>{e.preventDefault();$('#loginerr').textContent='';
@@ -808,7 +840,14 @@ $('#loginform').onsubmit=async e=>{e.preventDefault();$('#loginerr').textContent
 };
 $('#logout').onclick=async()=>{await fetch('/api/login',{method:'DELETE'});showLogin();};
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-fetch('/api/login',{cache:'no-store'}).then(r=>r.json()).then(j=>j.loggedIn?showApp():showLogin()).catch(showLogin);
+(async()=>{const wantHotel=new URLSearchParams(location.search).has('hotell');let adm=false,ht={};
+  try{adm=(await (await fetch('/api/login',{cache:'no-store'})).json()).loggedIn;}catch(e){}
+  if(adm&&!wantHotel)return showApp();
+  try{ht=await (await fetch('/api/hotell',{cache:'no-store'})).json();}catch(e){}
+  if(ht.loggedIn)return showHotel(ht.email);
+  if(adm)return showApp();
+  if(wantHotel)return location.replace('/hotell/');
+  showLogin();})();
 </script>
 </body>
 </html>
