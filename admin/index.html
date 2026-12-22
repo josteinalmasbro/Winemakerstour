@@ -457,16 +457,16 @@ const scHost=u=>String(u||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,
 async function scQrFor(url){if(!url)return null;if(scQrCache[url])return scQrCache[url];return scQrCache[url]=await api('/api/qr?url='+encodeURIComponent(url));}
 const scHere=()=>!!($('#sc-here')&&$('#sc-here').checked);
 function scQrBlock(ctx,q,x,y,size,o){if(!q)return;if(!scQ2){scQrOne(ctx,q,x,y,size,o);return;}
-  const tw=(oo,sz)=>{ctx.save();ctx.font=`500 ${oo.big}px "Cormorant Garamond"`;let w=ctx.measureText(oo.label).width;ctx.font=`400 ${oo.mid}px Jost`;w=Math.max(w,ctx.measureText(oo.host).width+oo.host.length*oo.mid*.12);ctx.restore();return sz*1.17+w;};
+  const tw=(oo,sz)=>{ctx.save();ctx.font=`500 ${oo.big}px "Cormorant Garamond"`;let w=ctx.measureText(oo.label).width;ctx.font=`400 ${oo.mid}px Jost`;w=Math.max(w,ctx.measureText(oo.host).width+oo.host.length*oo.mid*.12);if(oo.smallText){ctx.font=`400 ${oo.small}px Jost`;w=Math.max(w,ctx.measureText(oo.smallText).width+oo.smallText.length*oo.small*.06);}ctx.restore();return sz*1.17+w;};
   ctx.save();ctx.font=`400 ${o.small}px Jost`;const single=size*1.17+Math.max(size*2,ctx.measureText(o.smallText||'').width);ctx.restore();
   const centered=Math.abs(x+single/2-scW/2)<scW*.12;
-  let f=.8;const mk=f=>{const a={...o,big:o.big*f,mid:o.mid*f,small:o.small*f,smallText:''},b={...a,label:scQ2o.label,host:scQ2o.host};return [a,b,tw(a,size*f),tw(b,size*f),size*.3*f];};
+  let f=.8;const mk=f=>{const a={...o,big:o.big*f,mid:o.mid*f,small:o.small*Math.max(f,.85)},b={...a,label:scQ2o.label,host:scQ2o.host,smallText:''};return [a,b,tw(a,size*f),tw(b,size*f),size*.3*f];};
   if(!centered){// venstrestilt (liggende): den ekstra QR-koden legges under den første, så teksten ikke havner i bildene
-    const room=scH-50*(scW/1920)-y,f2=Math.max(.55,Math.min(.82,room/(size*2.3))),[a1,a2]=mk(f2),s2=size*f2,g=s2*.22,y0=Math.min(y+g*.6,scH-50*(scW/1920)-(2*s2+g));scQrOne(ctx,q,x,y0,s2,a1);scQrOne(ctx,scQ2,x,y0+s2+g,s2,a2);scQrSmall(ctx,o,f2,x,Math.min(y0+2*s2+g+o.small*f2*2.4,scH-48*(scW/1920)),'left');return;}
+    const room=scH-50*(scW/1920)-y,f2=Math.max(.55,Math.min(.82,room/(size*2.3))),[a1,a2]=mk(f2),s2=size*f2,g=s2*.22,y0=Math.min(y+g*.6,scH-50*(scW/1920)-(2*s2+g));scQrOne(ctx,q,x,y0,s2,a1);scQrOne(ctx,scQ2,x,y0+s2+g,s2,a2);return;}
   let [o1,o2,w1,w2,gap]=mk(f);const maxW=scW-80*(scW/1080);
   if(w1+gap+w2>maxW){f*=maxW/(w1+gap+w2);[o1,o2,w1,w2,gap]=mk(f);}
   const s2=size*f,x0=centered?(scW-(w1+gap+w2))/2:x,y0=y+size-s2;
-  scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2);scQrSmall(ctx,o,f,centered?scW/2:x0,y0+s2+o.small*f*2.6,centered?'center':'left');}
+  scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2)}
 function scQrSmall(ctx,o,f,x,y,align){if(!o.smallText)return;ctx.save();ctx.fillStyle=SC.mute;const fs=o.small*Math.max(f,.85);ctx.font=`400 ${fs}px Jost`;scSpaced(ctx,o.smallText,x,y,fs*.06,align);ctx.restore();}
 function scQrOne(ctx,q,x,y,size,o){if(!q)return;scDrawQr(ctx,q,x,y,size);const tx=x+size+size*.17;ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.fillStyle=SC.cream;ctx.font=`500 ${o.big}px "Cormorant Garamond"`;ctx.fillText(o.label,tx,y+size*.42);
