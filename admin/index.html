@@ -17,7 +17,7 @@ body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--body);f
 a{color:var(--gold)}
 button,input,textarea,select{font:inherit;color:inherit}
 h1,h2{font-family:var(--display);font-weight:500;margin:0}
-.wrap{max-width:980px;margin:0 auto;padding:24px clamp(14px,4vw,32px) 120px}
+.wrap{max-width:min(1400px,94vw);margin:0 auto;padding:24px clamp(14px,4vw,32px) 120px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(14px,4vw,32px);border-bottom:1px solid var(--hair);position:sticky;top:0;background:rgba(13,11,10,.92);backdrop-filter:blur(8px);z-index:5}
 header h1{font-size:1.4rem;letter-spacing:.04em}
 header h1 small{font-family:var(--body);font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-left:10px}
@@ -28,7 +28,7 @@ header h1 small{font-family:var(--body);font-size:.7rem;letter-spacing:.24em;tex
 .btn.small{padding:.55em .9em;font-size:.66rem}
 .btn.danger{background:transparent;color:var(--red);border-color:rgba(224,162,138,.45)}
 .btn:disabled{opacity:.5;cursor:default}
-.tabs{display:flex;gap:6px;margin:6px 0 22px;border-bottom:1px solid var(--hair);overflow-x:auto}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 6px;margin:6px 0 22px;border-bottom:1px solid var(--hair)}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
 .panel[hidden]{display:none}
@@ -176,6 +176,7 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
         <p class="muted">Lim inn SalesTracker-lenken fra Tickster (mobile.tickster.com/?keys=…), én per hotell. Tallene hentes direkte fra Tickster hver gang du åpner fanen.</p>
         <label>Lenke eller nøkkel<input id="bs-key" autocomplete="off" placeholder="https://mobile.tickster.com/?keys=…"></label>
         <label>Navn (valgfritt)<input id="bs-label" maxlength="80" placeholder="F.eks. Quality Hotel Tønsberg"></label>
+        <label>Pris per billett (kr)<input id="bs-price" type="number" min="0" step="1" value="1950"></label>
         <div class="tools" style="justify-content:flex-start;margin-top:10px"><button class="btn small" type="button" id="bs-add">Legg til</button></div>
         <p class="muted" id="bs-addmsg"></p>
         <div id="bs-keys" style="margin-top:10px"></div>
@@ -843,23 +844,25 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 });
 const nf=n=>Number(n||0).toLocaleString('nb-NO');
 async function bsLoad(){$('#bs-msg').textContent='Henter fra Tickster …';const j=await api('/api/billettsalg',{cache:'no-store'});
-  const ev=j.events;let sold=0,cap=0,amt=0,today=0;ev.forEach(e=>{sold+=e.sold;cap+=e.capacity;amt+=e.amount;today+=e.today;});
+  const ev=j.events;ev.forEach(e=>{const pt=(e.types||[]).filter(x=>x.price>0);const comp=pt.length>1;const mx=pt.reduce((a,x)=>Math.max(a,x.sold),0);const k=comp?Math.max(1,Math.round(e.sold/Math.max(1,mx))):1;
+    e.tickets=comp?mx:e.sold;e.todayT=Math.round(e.today/k);e.weekT=Math.round((e.sevenDays||[]).reduce((a,b)=>a+b,0)/k);e.price=e.price||1950;e.gross=e.tickets*e.price;});
+  let sold=0,cap=0,amt=0,today=0;ev.forEach(e=>{sold+=e.tickets;cap+=e.capacity;amt+=e.gross;today+=e.todayT;});
   $('#bs-total').textContent=nf(sold);$('#bs-totlbl').textContent=cap?'solgte billetter av '+nf(cap)+' ('+Math.round(sold/cap*100)+' %)':'solgte billetter';
   $('#bs-sum').innerHTML='';[['Omsetning',nf(amt)+' kr'],['Solgt i dag',nf(today)],['Kvelder',nf(ev.length)],['Ledige plasser',nf(Math.max(0,cap-sold))]].forEach(([l,v])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const sp=document.createElement('span');sp.textContent=l;d.append(b,sp);$('#bs-sum').append(d);});
   const L=$('#bs-list');L.innerHTML='';
   ev.forEach(e=>{const c=document.createElement('div');c.className='bs-ev';const d=new Date(e.start.slice(0,19));
     const h=document.createElement('h3');h.textContent=(e.label||e.city||e.name);const m=document.createElement('div');m.className='meta';
     m.textContent=(isNaN(d)?'':d.toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · ')+[e.venue,e.city].filter(Boolean).join(', ')+' · '+e.name;
-    const pc=e.capacity?Math.min(100,e.sold/e.capacity*100):0;const bar=document.createElement('div');bar.className='bs-bar';const fill=document.createElement('i');fill.style.width=pc+'%';bar.append(fill);
-    const r=document.createElement('div');r.className='bs-row';[['Solgt',nf(e.sold)+(e.capacity?' av '+nf(e.capacity)+' ('+Math.round(pc)+' %)':'')],['Omsetning',nf(e.amount)+' kr'],['I dag',nf(e.today)],['Siste 7 dager',nf((e.sevenDays||[]).reduce((a,b)=>a+b,0))]].concat(e.free?[['Fribilletter',nf(e.free)]]:[]).forEach(([k,v])=>{const sp=document.createElement('span');sp.append(k+': ');const b=document.createElement('b');b.textContent=v;sp.append(b);r.append(sp);});
-    const t=document.createElement('div');t.className='bs-types';t.textContent=e.types.filter(x=>x.price||x.sold).map(x=>x.name+' ('+nf(x.price)+' kr): '+nf(x.sold)).join(' · ');
+    const pc=e.capacity?Math.min(100,e.tickets/e.capacity*100):0;const bar=document.createElement('div');bar.className='bs-bar';const fill=document.createElement('i');fill.style.width=pc+'%';bar.append(fill);
+    const r=document.createElement('div');r.className='bs-row';[['Solgt',nf(e.tickets)+(e.capacity?' av '+nf(e.capacity)+' ('+Math.round(pc)+' %)':'')],['Billettpris',nf(e.price)+' kr'],['Omsetning',nf(e.gross)+' kr'],['I dag',nf(e.todayT)],['Siste 7 dager',nf(e.weekT)]].concat(e.free?[['Fribilletter',nf(e.free)]]:[]).forEach(([k,v])=>{const sp=document.createElement('span');sp.append(k+': ');const b=document.createElement('b');b.textContent=v;sp.append(b);r.append(sp);});
+    const t=document.createElement('div');t.className='bs-types';t.textContent='';
     c.append(h,m,bar,r,t);L.append(c);});
   if(!ev.length)L.innerHTML='<p class="muted">Ingen kvelder lagt inn ennå. Legg til SalesTracker-lenken fra Tickster under.</p>';
-  const K=$('#bs-keys');K.innerHTML='';j.keys.forEach(k=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;margin-top:6px';const sp=document.createElement('span');sp.className='muted';sp.textContent=(k.label?k.label+' · ':'')+'nøkkel '+k.key;
+  const K=$('#bs-keys');K.innerHTML='';j.keys.forEach(k=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;margin-top:6px';const sp=document.createElement('span');sp.className='muted';sp.textContent=(k.label?k.label+' · ':'')+nf(k.price||1950)+' kr per billett · nøkkel '+k.key;
     const b=document.createElement('button');b.className='btn danger small';b.type='button';b.textContent='Fjern';b.onclick=async()=>{if(!confirm('Fjerne '+(k.label||k.key)+' fra oversikten? Salget i Tickster påvirkes ikke.'))return;await api('/api/billettsalg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'remove',key:k.key})});bsLoad();};row.append(sp,b);K.append(row);});
   $('#bs-msg').textContent=(j.errors.length?'Fikk ikke hentet: '+j.errors.map(x=>(x.label||x.key)+' ('+x.error+')').join(', ')+'. ':'')+'Oppdatert '+new Date(j.fetchedAt).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})+'.';}
 $('#bs-reload').onclick=()=>bsLoad().catch(e=>{$('#bs-msg').textContent=e.message;});
-$('#bs-add').onclick=async()=>{$('#bs-addmsg').textContent='Sjekker nøkkelen hos Tickster …';try{await api('/api/billettsalg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'add',key:$('#bs-key').value,label:$('#bs-label').value})});$('#bs-key').value='';$('#bs-label').value='';$('#bs-addmsg').textContent='Lagt til.';bsLoad();}catch(e){$('#bs-addmsg').textContent=e.message;}};
+$('#bs-add').onclick=async()=>{$('#bs-addmsg').textContent='Sjekker nøkkelen hos Tickster …';try{await api('/api/billettsalg',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'add',key:$('#bs-key').value,label:$('#bs-label').value,price:$('#bs-price').value})});$('#bs-key').value='';$('#bs-label').value='';$('#bs-addmsg').textContent='Lagt til.';bsLoad();}catch(e){$('#bs-addmsg').textContent=e.message;}};
 async function htLoad(){const j=await api('/api/hotell?list=1',{cache:'no-store'});
   $('#ht-mail').textContent=j.mail.connected?'Koblet til. Innloggingsmailen sendes fra '+j.mail.from+'.':'Ikke koblet til ennå. Lim inn API-nøkkelen fra MailerSend, ellers får ikke hotellene innloggingsmail.';
   const tb=$('#ht-users');tb.innerHTML='';
