@@ -48,7 +48,7 @@ export async function GET(request) {
   const events = [];
   const errors = [];
   await Promise.all(keys.map(async (k) => {
-    try { for (const e of await fetchKey(k.key)) events.push({ ...shape(e, k.key), label: k.label || '' }); }
+    try { for (const e of await fetchKey(k.key)) events.push({ ...shape(e, k.key), label: k.label || '', price: k.price || 1950 }); }
     catch (e) { errors.push({ key: k.key, label: k.label || '', error: e.message }); }
   }));
   const seen = new Set();
@@ -67,7 +67,7 @@ export async function POST(request) {
     if (key.length < 4) return json({ error: 'Lim inn lenken fra Tickster SalesTracker (mobile.tickster.com/?keys=…) eller selve nøkkelen.' }, { status: 400 });
     try { const ev = await fetchKey(key); if (!ev.length) return json({ error: 'Fant ingen arrangementer på denne nøkkelen.' }, { status: 400 }); }
     catch (e) { return json({ error: 'Tickster godtok ikke nøkkelen: ' + e.message }, { status: 400 }); }
-    if (!keys.some((k) => k.key === key)) keys.push({ key, label: String(body.label || '').trim().slice(0, 80) });
+    if (!keys.some((k) => k.key === key)) keys.push({ key, label: String(body.label || '').trim().slice(0, 80), price: Math.max(0, Math.round(Number(body.price) || 1950)) });
   } else if (body.action === 'remove') {
     keys = keys.filter((k) => k.key !== cleanKey(body.key));
   } else return json({ error: 'Ukjent handling' }, { status: 400 });
