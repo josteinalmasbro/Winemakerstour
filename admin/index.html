@@ -183,6 +183,7 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
           <label id="sc-cityw">Kveld<select id="sc-city"></select></label>
           <label hidden>Utforming<select id="sc-layout"></select></label>
           <label>Overlinje<input id="sc-kicker" maxlength="80"></label>
+          <label><span style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--cream)"><input type="checkbox" id="sc-here" style="width:auto;margin:0"> Vis «Her hos oss» over datoen</span></label>
           <label id="sc-titlew">Overskrift<input id="sc-title" maxlength="80"></label>
           <label id="sc-bodyw">Tekst<textarea id="sc-body" maxlength="400" style="min-height:90px"></textarea></label>
           <label hidden>Bakgrunn<select id="sc-bg"><option value="/img/scene.webp">Konsertsal (dempet)</option><option value="">Ingen bilde</option></select></label>
@@ -433,17 +434,19 @@ function scDrawQr(ctx,q,x,y,size){ctx.save();ctx.shadowBlur=0;ctx.shadowColor='t
 let scQ2=null,scQ2o=null,scW=1920,scH=1080;const scQrCache={};
 const scHost=u=>String(u||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,'');
 async function scQrFor(url){if(!url)return null;if(scQrCache[url])return scQrCache[url];return scQrCache[url]=await api('/api/qr?url='+encodeURIComponent(url));}
+const scHere=()=>!!($('#sc-here')&&$('#sc-here').checked);
 function scQrBlock(ctx,q,x,y,size,o){if(!q)return;if(!scQ2){scQrOne(ctx,q,x,y,size,o);return;}
   const tw=(oo,sz)=>{ctx.save();ctx.font=`500 ${oo.big}px "Cormorant Garamond"`;let w=ctx.measureText(oo.label).width;ctx.font=`400 ${oo.mid}px Jost`;w=Math.max(w,ctx.measureText(oo.host).width+oo.host.length*oo.mid*.12);ctx.restore();return sz*1.17+w;};
   ctx.save();ctx.font=`400 ${o.small}px Jost`;const single=size*1.17+Math.max(size*2,ctx.measureText(o.smallText||'').width);ctx.restore();
   const centered=Math.abs(x+single/2-scW/2)<scW*.12;
   let f=.8;const mk=f=>{const a={...o,big:o.big*f,mid:o.mid*f,small:o.small*f,smallText:''},b={...a,label:scQ2o.label,host:scQ2o.host};return [a,b,tw(a,size*f),tw(b,size*f),size*.3*f];};
   if(!centered){// venstrestilt (liggende): den ekstra QR-koden legges under den første, så teksten ikke havner i bildene
-    const room=scH-50*(scW/1920)-y,f2=Math.max(.55,Math.min(.82,room/(size*2.3))),[a1,a2]=mk(f2),s2=size*f2,g=s2*.22,y0=Math.min(y+g*.6,scH-50*(scW/1920)-(2*s2+g));scQrOne(ctx,q,x,y0,s2,a1);scQrOne(ctx,scQ2,x,y0+s2+g,s2,a2);return;}
+    const room=scH-50*(scW/1920)-y,f2=Math.max(.55,Math.min(.82,room/(size*2.3))),[a1,a2]=mk(f2),s2=size*f2,g=s2*.22,y0=Math.min(y+g*.6,scH-50*(scW/1920)-(2*s2+g));scQrOne(ctx,q,x,y0,s2,a1);scQrOne(ctx,scQ2,x,y0+s2+g,s2,a2);scQrSmall(ctx,o,f2,x,Math.min(y0+2*s2+g+o.small*f2*2.4,scH-48*(scW/1920)),'left');return;}
   let [o1,o2,w1,w2,gap]=mk(f);const maxW=scW-80*(scW/1080);
   if(w1+gap+w2>maxW){f*=maxW/(w1+gap+w2);[o1,o2,w1,w2,gap]=mk(f);}
   const s2=size*f,x0=centered?(scW-(w1+gap+w2))/2:x,y0=y+size-s2;
-  scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2);}
+  scQrOne(ctx,q,x0,y0,s2,o1);scQrOne(ctx,scQ2,x0+w1+gap,y0,s2,o2);scQrSmall(ctx,o,f,centered?scW/2:x0,y0+s2+o.small*f*2.6,centered?'center':'left');}
+function scQrSmall(ctx,o,f,x,y,align){if(!o.smallText)return;ctx.save();ctx.fillStyle=SC.mute;const fs=o.small*Math.max(f,.85);ctx.font=`400 ${fs}px Jost`;scSpaced(ctx,o.smallText,x,y,fs*.06,align);ctx.restore();}
 function scQrOne(ctx,q,x,y,size,o){if(!q)return;scDrawQr(ctx,q,x,y,size);const tx=x+size+size*.17;ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.fillStyle=SC.cream;ctx.font=`500 ${o.big}px "Cormorant Garamond"`;ctx.fillText(o.label,tx,y+size*.42);
   ctx.fillStyle=SC.gold;ctx.font=`400 ${o.mid}px Jost`;scSpaced(ctx,o.host,tx,y+size*.42+o.mid*1.35,o.mid*.12);
@@ -502,7 +505,7 @@ function scCreditAuto(layout){const artist=$('#sc-artist').value;let used=[];
   scCreditText=creds.length?'Foto: '+creds.join(' · '):'';
   const info=$('#sc-creditinfo');
   info.textContent=(scCreditText?'Fotokreditten settes inn automatisk nederst i hjørnet: «'+scCreditText+'».':(used.length?'':'Ingen bilder, så ingen fotokreditt.'))+(miss.length?' Mangler fotokreditt for '+miss.join(', ')+' – legg den inn på bildet i Bildebank.':'')+(noPM?' Bruk bare bilder av Petter & Magne, ikke hele Sie Gubba. Last opp et i Bildebank og velg det under «Bilde – Petter & Magne».':'');}
-function scCreditDraw(ctx,W,H,port){const t=scCreditText;if(!t)return;const sc=Math.min(W,H)/1080;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(163,151,138,.75)';ctx.font=`400 ${Math.round((port?15:14)*Math.max(1,sc))}px Jost`;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t,W-28*Math.max(1,sc),H-22*Math.max(1,sc));ctx.restore();}
+function scCreditDraw(ctx,W,H,port){const t=scCreditText;if(!t)return;const sc=Math.min(W,H)/1080;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(176,165,150,.9)';ctx.font=`400 ${Math.round((port?21:19)*Math.max(1,sc))}px Jost`;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(t,W-28*Math.max(1,sc),H-22*Math.max(1,sc));ctx.restore();}
 const SC_LAYOUTS={all:[['art','Skrå bilder'],['circ','Portretter i sirkler'],['labels','Etiketter (som på nettsiden)'],['tour','Turnéplan (liste)'],['msg','Eget budskap']],one:[['solo','Stort bilde']]};
 function scSyncLayouts(){const a=$('#sc-artist').value,el=$('#sc-layout'),cur=el.value,list=SC_LAYOUTS[a==='all'?'all':'one'];
   const want=list.map(x=>x[0]).join('|');if(el.dataset.set!==want){el.innerHTML=list.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');el.dataset.set=want;el.value=list.some(x=>x[0]===cur)?cur:list[0][0];}}
@@ -579,7 +582,7 @@ async function scDrawSolo(ctx,W,H,wm,q){
     ctx.fillStyle=SC.cream;let fs=86*s*k;ctx.font=`italic 500 ${fs}px "Cormorant Garamond"`;while(ctx.measureText(a.band).width>w&&fs>20)ctx.font=`italic 500 ${fs-=2}px "Cormorant Garamond"`;ctx.fillText(a.band,ax,y+fs*.8);
     y+=fs*.8+40*s*k;ctx.fillStyle=SC.gold;ctx.font=`500 ${21*s*k}px Jost`;scSpaced(ctx,a.name.toUpperCase(),ax,y,5*s*k,center?'center':'left');ctx.textAlign='left';return y;};
   const info=(x,y,w,center,k)=>{const ax=center?x+w/2:x;const S=s*k;ctx.textAlign=center?'center':'left';
-    if(d){const t=scPd(d.date);ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,5.7*S,center?'center':'left');ctx.textAlign=center?'center':'left';
+    if(d){const t=scPd(d.date);if(scHere()){ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,5.7*S,center?'center':'left');}else y-=28*S;ctx.textAlign=center?'center':'left';
       ctx.fillStyle=SC.cream;ctx.font=`500 ${62*S}px "Cormorant Garamond"`;ctx.fillText(SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()],ax,y+68*S);
       ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${38*S}px "Cormorant Garamond"`;ctx.fillText(d.venue&&d.venue!=='Sted kommer'?d.venue:d.city,ax,y+118*S);y+=150*S;}
     else if(sq){ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,((SC_NUM[ds.length]||ds.length)+(ds.length===1?' kveld':' kvelder')).toUpperCase()+' · '+scRange(ds).toUpperCase(),ax,y,5.7*S,center?'center':'left');
@@ -646,7 +649,7 @@ async function scDrawArt(ctx,W,H,port,wm,q){
   y+=26+hh+(port?70:66);
   ctx.textAlign=center?'center':'left';
   if(d){const t=scPd(d.date);
-    ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,port?6.6:5.7,center?'center':'left');
+    if(scHere()){ctx.fillStyle=SC.gold;ctx.font=`500 ${port?22:19}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,port?6.6:5.7,center?'center':'left');}else y-=port?32:28;
     ctx.textAlign=center?'center':'left';
     ctx.fillStyle=SC.cream;ctx.font=`500 ${port?72:60}px "Cormorant Garamond"`;ctx.fillText(SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()],ax,y+(port?78:66));
     ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${port?44:38}px "Cormorant Garamond"`;ctx.fillText(d.venue&&d.venue!=='Sted kommer'?d.venue:d.city,ax,y+(port?136:118));
@@ -778,7 +781,7 @@ async function scDrawCards(ctx,W,H,style,wm,q){
   const header=(x,y,w,center,k=1)=>{ctx.fillStyle=SC.gold;ctx.font=`500 ${20*s*k}px Jost`;if(center)scSpaced(ctx,kicker,x+w/2,y,6*s,'center');else{ctx.fillRect(x,y-7*s,46*s,1.5*s);scSpaced(ctx,kicker,x+62*s,y,6*s);}
     let hh=0;if(wm){hh=w*wm.naturalHeight/wm.naturalWidth;ctx.drawImage(wm,x,y+24*s,w,hh);}return y+24*s+hh;};
   const info=(x,y,w,center,k=1)=>{const ax=center?x+w/2:x;ctx.textAlign=center?'center':'left';const S=s*k;
-    if(d){const t=scPd(d.date);ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,5.7*S,center?'center':'left');ctx.textAlign=center?'center':'left';
+    if(d){const t=scPd(d.date);if(scHere()){ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,'HER HOS OSS',ax,y,5.7*S,center?'center':'left');}else y-=28*S;ctx.textAlign=center?'center':'left';
       ctx.fillStyle=SC.cream;ctx.font=`500 ${62*S}px "Cormorant Garamond"`;ctx.fillText(SC_DAYS[t.getDay()]+' '+t.getDate()+'. '+SC_MONTHS[t.getMonth()],ax,y+68*S);
       ctx.fillStyle=SC.gold;ctx.font=`italic 500 ${38*S}px "Cormorant Garamond"`;ctx.fillText(d.venue&&d.venue!=='Sted kommer'?d.venue:d.city,ax,y+118*S);y+=150*S;}
     else{ctx.fillStyle=SC.gold;ctx.font=`500 ${19*S}px Jost`;scSpaced(ctx,((SC_NUM[ds.length]||ds.length)+(ds.length===1?' kveld':' kvelder')).toUpperCase(),ax,y,5.7*S,center?'center':'left');
