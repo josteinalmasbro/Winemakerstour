@@ -74,7 +74,7 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 }
 
 /* sider */
-.page{position:fixed;inset:0;padding:calc(var(--navh,72px) + 12px) 0 calc(var(--foot) + env(safe-area-inset-bottom,0px) + 8px);overflow-y:auto;overscroll-behavior:contain;display:flex;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.page{position:fixed;inset:0 0 calc(var(--foot) + env(safe-area-inset-bottom,0px)) 0;padding:calc(var(--navh,72px) + 12px) 0 8px;overflow-y:auto;overscroll-behavior:contain;display:flex;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
 .page.on{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}
 .page > .wrap{margin:auto;width:100%;max-width:1220px;padding:clamp(8px,2vh,24px) clamp(16px,4vw,44px)}
 
