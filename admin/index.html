@@ -77,6 +77,7 @@ input[hidden],label[hidden]{display:none!important}
 .bs-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}.bs-sum div{border:1px solid var(--hair);background:var(--cellar);padding:12px 14px}.bs-sum b{display:block;font-family:var(--display);font-size:1.8rem;font-weight:500;color:var(--cream)}.bs-sum span{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .bs-ev{border:1px solid var(--hair);background:var(--cellar);padding:14px 16px;margin-bottom:10px}.bs-ev h3{font-family:var(--display);font-weight:500;font-size:1.35rem;margin:0}.bs-ev .meta{color:var(--mute);font-size:.88rem}.bs-bar{height:8px;background:var(--ink);border:1px solid var(--hair);margin:10px 0 6px}.bs-bar i{display:block;height:100%;background:var(--gold)}.bs-row{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem}.bs-row b{color:var(--cream);font-weight:500}.bs-types{margin-top:8px;font-size:.85rem;color:var(--mute)}
 body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #sc-bank,body.hotel #savebar{display:none!important}
+.hotel-search{min-width:0;position:relative}.hotel-search input{font-size:1rem}.hotel-suggestions{position:relative;z-index:2;max-height:240px;overflow:auto;border:1px solid var(--hair);background:var(--oak);margin-top:4px;box-shadow:0 6px 15px #0005}.hotel-suggestions[hidden]{display:none}.hotel-suggestions button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);background:transparent;color:var(--cream);padding:10px 11px;cursor:pointer;display:block;font-size:.91rem}.hotel-suggestions button:last-child{border-bottom:0}.hotel-suggestions button[aria-selected=true],.hotel-suggestions button:hover{background:var(--cellar);color:var(--gold)}.hotel-suggestions small{display:block;color:var(--mute);font-size:.76rem}.hotel-hint{display:block;font-size:.72rem;color:var(--mute);margin:4px 0}.chain-preview{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem;color:var(--mute);min-width:0}.chain-preview .chain{max-width:120px;max-height:34px;object-fit:contain}.chain-preview .chain-light{background:#fff;padding:4px;border-radius:2px}.chain-preview .chain-name{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -116,7 +117,7 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
     </section>
 
     <section class="panel" id="panel-dates" hidden>
-      <p class="help">Datoene sorteres automatisk. Legger du inn en billettlenke, får byen en «Kjøp billetter»-knapp på turnésiden og på billettsiden. Antall kvelder og teksten «Turneen starter …» oppdateres av seg selv.</p>
+      <p class="help">Skriv hotellnavn eller kjede og by i lokasjonsfeltet (f.eks. «Clarion Trondheim»), og velg et treff. Du kan også skrive inn et sted manuelt. Datoene sorteres automatisk. Legger du inn en billettlenke, får byen en «Kjøp billetter»-knapp på turnésiden og på billettsiden. Antall kvelder og teksten «Turneen starter …» oppdateres av seg selv.</p>
       <div id="datelist"></div>
       <button class="btn line add" type="button" id="adddate">+ Ny dato</button>
     </section>
@@ -270,13 +271,14 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
 
 <template id="tpl-date">
   <div class="card">
-    <div class="row"><label>Dato<input type="date" data-k="date" required></label><label>By<input type="text" data-k="city" maxlength="60" required></label><label>Sted / tekst<input type="text" data-k="venue" maxlength="140" placeholder="Sted kommer"></label></div>
+    <div class="row"><label>Dato<input type="date" data-k="date" required></label><label>By<input type="text" data-k="city" maxlength="60" required></label><div class="hotel-search"><label>Lokasjon / sted<input type="text" data-k="venue" maxlength="140" placeholder="Søk hotell, f.eks. Clarion Trondheim" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"></label><div class="hotel-suggestions" role="listbox" hidden></div><span class="hotel-hint" aria-live="polite"></span></div></div>
     <div class="row"><label style="grid-column:span 2">Billettlenke (Tickster)<input type="url" data-k="ticketUrl" placeholder="https://"></label><label>Status<select data-k="status"><option value="">Vanlig</option><option value="fa-billetter">Få billetter igjen</option><option value="utsolgt">Utsolgt</option></select></label></div>
-    <div class="row"><label>Strawberry-logo<select data-k="chain"><option value="">Automatisk (Clarion, Quality, Comfort)</option><option value="strawberry">Vis alltid</option><option value="none">Ikke vis</option></select></label></div>
+    <div class="row"><label>Hotellkjede / logo<select data-k="chain"><option value="">Automatisk fra lokasjon</option><option value="none">Ikke vis</option></select></label><div class="chain-preview" aria-live="polite"></div></div>
     <div class="tools"><button class="btn danger small" type="button" data-act="del">Slett</button></div>
   </div>
 </template>
 
+<script src="/assets/hotel-chains.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 let content={news:[],dates:[]},dirty=false;
@@ -296,7 +298,38 @@ function bindCard(card,item,list,rerender){
   }));
 }
 function renderNews(){const box=$('#newslist');box.replaceChildren();content.news.forEach(n=>{const c=$('#tpl-news').content.firstElementChild.cloneNode(true);bindCard(c,n,content.news,renderNews);box.append(c);});}
-function renderDates(){const box=$('#datelist');box.replaceChildren();content.dates.forEach(d=>{const c=$('#tpl-date').content.firstElementChild.cloneNode(true);bindCard(c,d,content.dates,renderDates);box.append(c);});}
+function prepareHotelCard(card,item){
+  const input=card.querySelector('[data-k=venue]'), city=card.querySelector('[data-k=city]'), select=card.querySelector('[data-k=chain]');
+  const list=card.querySelector('.hotel-suggestions'),hint=card.querySelector('.hotel-hint'),preview=card.querySelector('.chain-preview');
+  const hc=window.WMT_HOTEL_CHAINS;
+  if(hc)for(const [key,chain] of Object.entries(hc.chains)){const op=document.createElement('option');op.value=key;op.textContent=chain.name;select.append(op);}
+  const listid='hotel-results-'+uid();list.id=listid;input.setAttribute('aria-controls',listid);
+  let timer,controller,serial=0,results=[],active=-1;
+  function updatePreview(){preview.replaceChildren();const chain=hc?.resolve(item);if(!chain){preview.textContent=item.chain==='none'?'Ingen logo vises':'Ingen kjede gjenkjent';return;}preview.append(hc.badge(chain));if(!chain.image)preview.append(document.createTextNode('Kjedenavn vises')); }
+  function close(){clearTimeout(timer);controller?.abort();serial++;list.hidden=true;list.replaceChildren();results=[];active=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');}
+  function choose(h){close();input.value=h.name;item.venue=h.name;if(!city.value.trim()&&h.city){city.value=h.city;item.city=h.city;}select.value='';item.chain='';hint.textContent=h.address?'Valgt: '+h.address:'Hotell valgt';updatePreview();mark();}
+  function highlight(i){active=Math.max(0,Math.min(i,results.length-1));[...list.children].forEach((b,j)=>b.setAttribute('aria-selected',String(j===active)));const b=list.children[active];if(b){input.setAttribute('aria-activedescendant',b.id);b.scrollIntoView({block:'nearest'});}}
+  async function search(q,seq){
+    if(seq!==serial||!card.isConnected)return;
+    controller=new AbortController();hint.textContent='Søker etter hoteller …';
+    try{
+      const r=await fetch('/api/hotels?q='+encodeURIComponent(q),{credentials:'same-origin',signal:controller.signal,cache:'no-store'});
+      const j=await r.json();if(seq!==serial||!card.isConnected)return;
+      if(!r.ok)throw new Error(j.error||'Søket er ikke tilgjengelig');
+      results=j.hotels||[];active=-1;list.replaceChildren();
+      results.forEach((h,i)=>{const b=document.createElement('button');b.type='button';b.id=listid+'-'+i;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.append(document.createTextNode(h.name));const detail=document.createElement('small');detail.textContent=h.address||h.city||'';b.append(detail);b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>choose(h));list.append(b);});
+      list.hidden=!results.length;input.setAttribute('aria-expanded',String(!!results.length));hint.textContent=results.length?'Velg riktig hotell • Kilde: Brønnøysundregistrene':'Ingen treff. Skriv inn lokasjonen manuelt, eller prøv et annet søk.';
+    }catch(e){if(e.name==='AbortError'||seq!==serial)return;hint.textContent=e.message+'. Du kan skrive inn stedet selv.';list.hidden=true;}
+  }
+  input.addEventListener('input',()=>{close();hint.textContent='';updatePreview();const q=input.value.trim();if(q.length>=2){const seq=serial;timer=setTimeout(()=>search(q,seq),400);}});
+  input.addEventListener('change',updatePreview);
+  select.addEventListener('change',updatePreview);
+  input.addEventListener('keydown',e=>{if(e.key==='Escape'){close();return;}if(list.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();highlight(active+(e.key==='ArrowDown'?1:-1));}else if(e.key==='Enter'&&active>=0){e.preventDefault();choose(results[active]);}});
+  input.addEventListener('blur',e=>{if(!list.contains(e.relatedTarget))close();});
+  list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget)&&e.relatedTarget!==input)close();});
+  return updatePreview;
+}
+function renderDates(){const box=$('#datelist');box.replaceChildren();content.dates.forEach(d=>{const c=$('#tpl-date').content.firstElementChild.cloneNode(true);const update=prepareHotelCard(c,d);bindCard(c,d,content.dates,renderDates);c.querySelector('[data-k=venue]').addEventListener('input',update);c.querySelector('[data-k=chain]').addEventListener('change',update);box.append(c);update();});}
 $('#addnews').onclick=()=>{content.news.unshift({id:uid(),date:today(),title:'',text:'',linkUrl:'',linkLabel:''});renderNews();mark();$('#newslist input[data-k=title]').focus();};
 $('#adddate').onclick=()=>{content.dates.push({id:uid(),date:'',city:'',venue:'',ticketUrl:'',status:''});renderDates();mark();};
 

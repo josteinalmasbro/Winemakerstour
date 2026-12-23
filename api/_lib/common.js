@@ -153,7 +153,7 @@ export function cleanContent(input) {
     venue: str(d.venue, 140),
     ticketUrl: url(d.ticketUrl),
     status: ['', 'utsolgt', 'fa-billetter'].includes(d.status) ? d.status : '',
-    chain: ['', 'strawberry', 'none'].includes(d.chain) ? d.chain : ''
+    chain: ['', 'none', 'strawberry', 'scandic', 'thon', 'radisson-blu', 'radisson', 'best-western', 'first', 'classic-norway', 'de-historiske', 'marriott', 'hilton', 'norlandia'].includes(d.chain) ? d.chain : ''
   })).filter((d) => d.date && d.city);
   dates.sort((a, b) => a.date.localeCompare(b.date));
   return { news, dates, updatedAt: new Date().toISOString() };
