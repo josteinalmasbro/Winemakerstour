@@ -577,9 +577,8 @@ function renderNews(news){
 }
 function isStrawberry(d){return d.chain==='strawberry'||(d.chain!=='none'&&/\b(Clarion|Quality|Comfort)\b/i.test(d.venue||''));}
 function renderDates(dates){
-  if(!dates.length)return;
   const ul=document.querySelector('.dates');ul.replaceChildren();
-  ul.style.setProperty('--n',dates.length);
+  ul.style.setProperty('--n',Math.max(1,dates.length));
   const months=[];dates.forEach(d=>{const m=pd(d.date).getMonth();const last=months[months.length-1];if(last&&last.m===m)last.n++;else months.push({m,n:1});});
   const mh=document.querySelector('.months');mh.replaceChildren(...months.map(x=>el('span','',MONTHS[x.m])));mh.style.gridTemplateColumns=months.map(x=>x.n+'fr').join(' ');
   const tl=document.getElementById('tixlist');tl.replaceChildren();
@@ -595,21 +594,48 @@ function renderDates(dates){
   });
   const n=dates.length;
   const h=document.getElementById('h-turne');h.replaceChildren(document.createTextNode((NUMW[n]||n)+(n===1?' kveld, ':' kvelder, ')));
-  const m1=MONTHS[pd(dates[0].date).getMonth()],m2=MONTHS[pd(dates[n-1].date).getMonth()];
-  h.append(el('em','',m1===m2?'i '+m1:m1+' til '+m2));
+  if(n){const m1=MONTHS[pd(dates[0].date).getMonth()],m2=MONTHS[pd(dates[n-1].date).getMonth()];
+    h.append(el('em','',m1===m2?'i '+m1:m1+' til '+m2));}
+  else{h.textContent='Turnédatoer kommer';ul.append(el('li','','Nye datoer kunngjøres her.'));}
   const intro=document.querySelector('#turne .top p.muted');
-  if(intro){const f=pd(dates[0].date),l=pd(dates[n-1].date);intro.textContent=intro.textContent.replace(/Turneen starter [^.]+\.[^.]+\.[^.]*\./,'Turneen starter '+f.getDate()+'. '+MONTHS[f.getMonth()]+' og avsluttes '+l.getDate()+'. '+MONTHS[l.getMonth()]+'.');}
+  if(intro){const rest='Hvert spillested er valgt med omhu: en scene verdig musikken, og et kjøkken som kan dekke festbord for hele salen. Spillestedene kunngjøres når de er bekreftet.';if(n){const f=pd(dates[0].date),l=pd(dates[n-1].date);intro.textContent='Turneen starter '+f.getDate()+'. '+MONTHS[f.getMonth()]+' og avsluttes '+l.getDate()+'. '+MONTHS[l.getMonth()]+'. '+rest;}else intro.textContent=rest;}
   const led=document.querySelector('.ledger b');if(led)led.textContent=n;
   const open=tl.children.length>0;tl.hidden=!open;
   const bh=document.getElementById('h-billetter');
-  if(open){bh.replaceChildren(document.createTextNode('Billettsalget '),el('em','','er i gang'));document.getElementById('seebyer').textContent='Se alle byene';
-    const f=[...document.querySelectorAll('#billetter .facts li')].find(li=>li.querySelector('b')?.textContent==='Billettsalg');if(f)f.querySelector('span').textContent='Åpent for '+[...tl.querySelectorAll('b')].map(b=>b.textContent).join(', ');}
+  bh.replaceChildren(document.createTextNode('Billettsalget '),el('em','',open?'er i gang':'åpner snart'));
+  document.getElementById('seebyer').textContent=open?'Se alle byene':'Se byene';
+  const f=[...document.querySelectorAll('#billetter .facts li')].find(li=>li.querySelector('b')?.textContent==='Billettsalg');
+  if(f)f.querySelector('span').textContent=open?'Åpent for '+[...tl.querySelectorAll('b')].map(b=>b.textContent).join(', '):'Kommer';
 }
-async function loadContent(){
-  try{const r=await fetch('/api/content',{headers:{accept:'application/json'}});if(!r.ok)throw 0;const c=await r.json();renderNews(c.news||[]);renderDates(c.dates||[]);}
-  catch(e){try{const c=JSON.parse(document.getElementById('content-fallback').textContent);renderNews(c.news||[]);}catch(_){}}
+let contentRequest=null, lastContent=null;
+function loadContent(){
+  if(contentRequest)return contentRequest;
+  contentRequest=(async()=>{
+    try{
+      const r=await fetch('/api/content?fresh=1',{cache:'no-store',headers:{accept:'application/json'}});
+      if(!r.ok)throw new Error('Kunne ikke hente innhold');
+      const c=await r.json();
+      if(!Array.isArray(c.news)||!Array.isArray(c.dates))throw new Error('Ugyldig innhold');
+      const version=JSON.stringify(c);
+      if(version!==lastContent){
+        renderNews(c.news);renderDates(c.dates);
+        lastContent=version;
+        const active=document.querySelector('.page.on');
+        if(active&&['turne','billetter'].includes(active.id)){
+          document.title=active.querySelector('h2').textContent+' – Winemakers Tour';
+        }
+      }
+    }catch(e){
+      if(lastContent===null){try{const c=JSON.parse(document.getElementById('content-fallback').textContent);renderNews(c.news||[]);}catch(_){}}
+    }finally{contentRequest=null;}
+  })();
+  return contentRequest;
 }
 loadContent();
+// Safari and other browsers can keep the open public page in memory.
+addEventListener('pageshow',e=>{if(e.persisted)loadContent();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadContent();});
+addEventListener('hashchange',()=>{if(['#turne','#billetter'].includes(location.hash))loadContent();});
 
 /* nyhetsbrev */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-newsletter]');if(!t)return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('nldlg').showModal();setTimeout(()=>document.querySelector('#nlform input[name=email]').focus(),80);});

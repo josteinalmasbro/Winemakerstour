@@ -286,7 +286,7 @@ const uid=()=>'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 
 function bindCard(card,item,list,rerender){
-  card.querySelectorAll('[data-k]').forEach(inp=>{inp.value=item[inp.dataset.k]||'';inp.addEventListener('input',()=>{item[inp.dataset.k]=inp.value;mark();});});
+  card.querySelectorAll('[data-k]').forEach(inp=>{inp.value=item[inp.dataset.k]||'';const sync=()=>{if(item[inp.dataset.k]!==inp.value){item[inp.dataset.k]=inp.value;mark();}};inp.addEventListener('input',sync);inp.addEventListener('change',sync);});
   card.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{
     const i=list.indexOf(item);
     if(b.dataset.act==='del'){if(!confirm('Slette denne?'))return;list.splice(i,1);}
@@ -306,7 +306,7 @@ $('#save').onclick=async()=>{
   for(const n of content.news){if(!n.title.trim()){alert('En nyhet mangler overskrift.');return;}}
   for(const d of content.dates){if(!d.date||!d.city.trim()){alert('En turnédato mangler dato eller by.');return;}}
   $('#save').disabled=true;status('Lagrer …');
-  try{content=await api('/api/content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(content)});renderNews();renderDates();dirty=false;status('Lagret og publisert. Nettsiden er oppdatert innen et halvt minutt.','ok');}
+  try{content=await api('/api/content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(content)});renderNews();renderDates();dirty=false;status('Lagret og publisert. Oppdater den åpne nettsiden for å se endringene.','ok');}
   catch(e){status('Kunne ikke lagre: '+e.message,'err');}
   finally{$('#save').disabled=false;}
 };

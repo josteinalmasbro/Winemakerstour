@@ -2,10 +2,9 @@ import { json, readContent, writeJsonBlob, CONTENT_PATH, cleanContent, isAdmin }
 
 export async function GET(request) {
   const content = await readContent();
-  const fresh = new URL(request.url).searchParams.has('fresh');
   return json(content, {
     headers: {
-      'cache-control': fresh ? 'no-store' : 'public, max-age=0, s-maxage=15, stale-while-revalidate=60'
+      'cache-control': 'no-store, max-age=0'
     }
   });
 }
