@@ -20,24 +20,34 @@ async function query(filters){
 }
 export async function GET(request){
   if(!isAdmin(request))return json({error:'Ikke innlogget'},{status:401});
-  const raw=(new URL(request.url).searchParams.get('q')||'').trim().slice(0,100);
-  const all=words(raw), tokens=all.filter(t=>!generic.has(t));
-  if(raw.length<2||!tokens.length)return json({hotels:[]},{headers:{'cache-control':'no-store'}});
-  // A brand or name may be registered separately from the city. Search both
-  // the first substantive name token and the municipality/postal town.
-  const originals=raw.split(/\s+/).filter(w=>!generic.has(normalize(w)));
+  const params=new URL(request.url).searchParams;
+  const raw=(params.get('q')||'').trim().slice(0,100);
+  const city=(params.get('city')||'').trim().slice(0,60);
+  const cityKey=normalize(city),cityWords=new Set(words(city));
+  const all=words(raw), tokens=all.filter(t=>!generic.has(t)&&(!cityKey||!cityWords.has(t)));
+  if(!cityKey&&(raw.length<2||!tokens.length))return json({hotels:[]},{headers:{'cache-control':'no-store'}});
+  const originals=raw.split(/\s+/).filter(w=>!generic.has(normalize(w))&&(!cityKey||!cityWords.has(normalize(w))));
   const first=originals[0]||raw, last=originals.at(-1)||first;
-  const requests=[query({navn:first}),query({'beliggenhetsadresse.kommune':last.toLocaleUpperCase('nb-NO')})];
-  if(tokens.length>1&&normalize(first)!==normalize(last))requests.push(query({navn:last}));
+  // An entered city is a hard filter, not just a search term. Query both
+  // municipality and postal town (e.g. non-municipality venue cities).
+  let requests;
+  if(cityKey){
+    const upper=city.toLocaleUpperCase('nb-NO');
+    requests=[query({'beliggenhetsadresse.kommune':upper}),query({'beliggenhetsadresse.poststed':upper})];
+  }else{
+    requests=[query({navn:first}),query({'beliggenhetsadresse.kommune':last.toLocaleUpperCase('nb-NO')})];
+    if(tokens.length>1&&normalize(first)!==normalize(last))requests.push(query({navn:last}));
+  }
   const responses=await Promise.allSettled(requests);
   if(responses.every(r=>r.status==='rejected'))return json({error:'Hotellregisteret er midlertidig utilgjengelig. Du kan fortsatt skrive inn stedet selv.'},{status:503,headers:{'cache-control':'no-store'}});
   const hits=new Map();
   for(const r of responses)if(r.status==='fulfilled')for(const h of r.value){if(h.name)hits.set(h.id,h);}
   const ranked=[...hits.values()].map(h=>{
+    if(cityKey&&![h.city,h.municipality].some(v=>normalize(v)===cityKey))return null;
     const hay=normalize([h.name,h.city,h.municipality,h.address].join(' '));
     const name=normalize(h.name);
     if(!tokens.every(t=>hay.includes(t)))return null;
-    const score=tokens.reduce((n,t)=>n+(name.startsWith(t)?6:name.includes(t)?4:2),0)+(name.includes(normalize(raw))?8:0);
+    const score=tokens.reduce((n,t)=>n+(name.startsWith(t)?6:name.includes(t)?4:2),0)+(raw&&name.includes(normalize(raw))?8:0);
     return {h,score};
   }).filter(Boolean).sort((a,b)=>b.score-a.score||a.h.name.localeCompare(b.h.name,'nb-NO'));
   const unique=new Set(),hotels=[];
