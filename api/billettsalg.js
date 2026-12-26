@@ -9,6 +9,18 @@ const cleanKey = (v) => {
   return (m ? m[1] : s).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 20);
 };
 const nostore = { 'cache-control': 'no-store' };
+const parseCapacity = (value) => {
+  if (value == null || value === '') return null;
+  if ((typeof value !== 'string' && typeof value !== 'number') || !/^\d+$/.test(String(value).trim())) throw new Error('Antall billetter må være et heltall fra 0.');
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('Antall billetter må være et heltall fra 0.');
+  return n;
+};
+const capacityList = (k) => Array.isArray(k.capacities) ? k.capacities : [];
+const getManualCapacity = (k, id) => capacityList(k).find(x => x.id === String(id))?.capacity ?? null;
+const setCapacity = (k, id, capacity) => ({
+  ...k, capacities: [...capacityList(k).filter(x => x.id !== String(id)), ...(capacity === null ? [] : [{ id: String(id), capacity }])]
+});
 
 async function fetchKey(key) {
   const r = await fetch(API + encodeURIComponent(key), { headers: { accept: 'application/json' } });
@@ -48,7 +60,11 @@ export async function GET(request) {
   const events = [];
   const errors = [];
   await Promise.all(keys.map(async (k) => {
-    try { for (const e of await fetchKey(k.key)) events.push({ ...shape(e, k.key), label: k.label || '', price: k.price || 1950 }); }
+    try { for (const e of await fetchKey(k.key)) {
+      const data = shape(e, k.key);
+      const manualCapacity = getManualCapacity(k, data.id);
+      events.push({ ...data, ticksterCapacity: data.capacity, manualCapacity, capacity: manualCapacity ?? data.capacity, label: k.label || '', price: k.price || 1950 });
+    } }
     catch (e) { errors.push({ key: k.key, label: k.label || '', error: e.message }); }
   }));
   const seen = new Set();
@@ -65,9 +81,29 @@ export async function POST(request) {
   if (body.action === 'add') {
     const key = cleanKey(body.key);
     if (key.length < 4) return json({ error: 'Lim inn lenken fra Tickster SalesTracker (mobile.tickster.com/?keys=…) eller selve nøkkelen.' }, { status: 400 });
-    try { const ev = await fetchKey(key); if (!ev.length) return json({ error: 'Fant ingen arrangementer på denne nøkkelen.' }, { status: 400 }); }
+    let capacity, ev;
+    try { capacity = parseCapacity(body.capacity); }
+    catch (e) { return json({ error: e.message }, { status: 400 }); }
+    try { ev = await fetchKey(key); if (!ev.length) return json({ error: 'Fant ingen arrangementer på denne nøkkelen.' }, { status: 400 }); }
     catch (e) { return json({ error: 'Tickster godtok ikke nøkkelen: ' + e.message }, { status: 400 }); }
-    if (!keys.some((k) => k.key === key)) keys.push({ key, label: String(body.label || '').trim().slice(0, 80), price: Math.max(0, Math.round(Number(body.price) || 1950)) });
+    if (keys.some((k) => k.key === key)) return json({ error: 'Nøkkelen finnes allerede. Endre antallet på arrangementskortet.' }, { status: 400 });
+    if (capacity !== null && (ev.length !== 1 || ev[0].erc == null)) return json({ error: 'Nøkkelen har flere arrangementer. Legg den til uten antall, og sett antallet på hvert arrangementskort.' }, { status: 400 });
+    let k = { key, label: String(body.label || '').trim().slice(0, 80), price: Math.max(0, Math.round(Number(body.price) || 1950)) };
+    if (capacity !== null) k = setCapacity(k, ev[0].erc, capacity);
+    keys.push(k);
+  } else if (body.action === 'updateCapacity') {
+    const key = cleanKey(body.key);
+    const id = String(body.id ?? '');
+    const k = keys.find(x => x.key === key);
+    if (!k || !id) return json({ error: 'Fant ikke arrangementet.' }, { status: 404 });
+    let capacity;
+    try { capacity = parseCapacity(body.capacity); }
+    catch (e) { return json({ error: e.message }, { status: 400 }); }
+    try {
+      const ev = await fetchKey(key);
+      if (!ev.some(e => String(e.erc) === id)) return json({ error: 'Fant ikke arrangementet hos Tickster.' }, { status: 404 });
+    } catch (e) { return json({ error: 'Fikk ikke bekreftet arrangementet hos Tickster: ' + e.message }, { status: 502 }); }
+    keys = keys.map(x => x.key === key ? setCapacity(x, id, capacity) : x);
   } else if (body.action === 'remove') {
     keys = keys.filter((k) => k.key !== cleanKey(body.key));
   } else return json({ error: 'Ukjent handling' }, { status: 400 });
