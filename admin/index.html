@@ -77,6 +77,13 @@ input[hidden],label[hidden]{display:none!important}
 .bs-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}.bs-sum div{border:1px solid var(--hair);background:var(--cellar);padding:12px 14px}.bs-sum b{display:block;font-family:var(--display);font-size:1.8rem;font-weight:500;color:var(--cream)}.bs-sum span{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 .bs-ev{border:1px solid var(--hair);background:var(--cellar);padding:14px 16px;margin-bottom:10px}.bs-ev h3{font-family:var(--display);font-weight:500;font-size:1.35rem;margin:0}.bs-ev .meta{color:var(--mute);font-size:.88rem}.bs-bar{height:8px;background:var(--ink);border:1px solid var(--hair);margin:10px 0 6px}.bs-bar i{display:block;height:100%;background:var(--gold)}.bs-row{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.92rem}.bs-row b{color:var(--cream);font-weight:500}.bs-types{margin-top:8px;font-size:.85rem;color:var(--mute)}.bs-cap-edit{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin-top:12px}.bs-cap-edit label{flex:1 1 190px;min-width:0;margin:0}.bs-cap-edit input{width:100%;min-width:0}.bs-cap-edit button{flex:0 0 auto}.bs-cap-note{flex:1 1 100%;font-size:.84rem;color:var(--mute);margin:0}
 body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #sc-bank,body.hotel #savebar{display:none!important}
+#aa-list .aa-artist{margin-bottom:14px}
+.aa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.aa-doc{min-width:0;padding:12px;border:1px solid var(--hair);background:var(--ink);overflow-wrap:anywhere}
+.aa-doc h3{font-size:1rem;margin:0 0 8px}.aa-doc p{margin:5px 0;font-size:.88rem}.aa-doc input{margin:12px 0 6px;font-size:.85rem}
+.aa-doc details{margin-top:10px;color:var(--mute);font-size:.85rem}.aa-doc details a{display:block;margin:.3rem 0}
+.aa-doc .aa-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.aa-doc .aa-status{font-size:.78rem;color:var(--mute);margin-top:5px}
+@media(max-width:650px){.aa-grid{grid-template-columns:1fr}#panel-agreements .subhead{align-items:flex-start}}
 .hotel-search{min-width:0;position:relative}.hotel-search input{font-size:1rem}.hotel-suggestions{position:relative;z-index:2;max-height:240px;overflow:auto;border:1px solid var(--hair);background:var(--oak);margin-top:4px;box-shadow:0 6px 15px #0005}.hotel-suggestions[hidden]{display:none}.hotel-suggestions button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--hair);background:transparent;color:var(--cream);padding:10px 11px;cursor:pointer;display:block;font-size:.91rem}.hotel-suggestions button:last-child{border-bottom:0}.hotel-suggestions button[aria-selected=true],.hotel-suggestions button:hover{background:var(--cellar);color:var(--gold)}.hotel-suggestions small{display:block;color:var(--mute);font-size:.76rem}.hotel-quick{display:inline-flex;align-items:center;min-height:40px;max-width:100%;text-align:left;background:transparent;border:1px solid var(--hair);color:var(--gold);padding:7px 10px;margin-top:4px;font-size:.8rem;cursor:pointer;border-radius:3px}.hotel-quick:hover,.hotel-quick:focus-visible{border-color:var(--gold);background:var(--oak)}.hotel-hint{display:block;font-size:.72rem;color:var(--mute);margin:4px 0}.chain-preview{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.78rem;color:var(--mute);min-width:0}.chain-preview .chain{max-width:120px;max-height:34px;object-fit:contain}.chain-preview .chain-light{background:#fff;padding:4px;border-radius:2px}.chain-preview .chain-name{color:var(--gold)}
 /* Keep iOS Safari's native date control inside its grid cell. */
 .date-field{min-width:0;max-width:100%;display:flex;flex-direction:column}
@@ -114,6 +121,7 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
       <button role="tab" aria-selected="false" data-tab="sales">Billettsalg</button>
       <button role="tab" aria-selected="false" data-tab="hotel">Hotelltilgang</button>
       <button role="tab" aria-selected="false" data-tab="inquiries">Hotellhenvendelser</button>
+      <button role="tab" aria-selected="false" data-tab="agreements">Artistavtaler</button>
     </div>
 
     <section class="panel" id="panel-news">
@@ -192,6 +200,11 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
       </div>
     </section>
 
+    <section class="panel" id="panel-agreements" hidden>
+      <div class="subhead"><div><h2 style="font-size:1.9rem">Artistavtaler</h2><p class="muted">Intensjonsavtaler og kontrakter per artist</p></div><button class="btn line small" type="button" id="aa-refresh">Oppdater</button></div>
+      <p class="help">Originaldokumentene er private og tilgjengelige kun for administrator. Last opp PDF eller Word (.docx), maks 4 MB. Siste opplasting vises som gjeldende dokument; eldre versjoner beholdes. Opplasting betyr ikke at avtalen er signert.</p>
+      <div id="aa-status" role="status" class="muted"></div><div id="aa-list"></div>
+    </section>
     <section class="panel" id="panel-inquiries" hidden>
       <div class="subhead"><div><div class="count" id="hi-count">–</div><div class="muted">hotellhenvendelser</div></div><button class="btn line small" type="button" id="hi-reload">Oppdater</button></div>
       <p class="help">Henvendelser fra nettsiden. Opplysningene er kun synlige for administrator. Ikke bekreft booking før hotell og kapasitet er kontrollert.</p>
@@ -889,8 +902,9 @@ async function scSave(kind){await scDraw();const c=$('#sc-canvas');const port=c.
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='panel-'+b.dataset.tab);
-  $('#savebar').hidden=['subs','screens','qr','bank','hotel','sales','inquiries'].includes(b.dataset.tab);
+  $('#savebar').hidden=['subs','screens','qr','bank','hotel','sales','inquiries','agreements'].includes(b.dataset.tab);
   if(b.dataset.tab==='inquiries')hiLoad();
+  if(b.dataset.tab==='agreements')aaLoad();
   if(b.dataset.tab==='hotel')htLoad().catch(e=>alert(e.message));
   if(b.dataset.tab==='sales')bsLoad().catch(e=>{$('#bs-msg').textContent=e.message;});
   if(b.dataset.tab==='bank')bankLoad();
@@ -898,6 +912,39 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   if(b.dataset.tab==="screens")scOpen();
   if(b.dataset.tab==='subs'){loadML().catch(()=>{});loadSubs().catch(e=>alert(e.message));}
 });
+const aaArtists=[['arne','Arne Hurlen','Postgirobygget'],['ulf','Ulf Risnes','Tre Små Kinesere'],['petter','Petter Øien','Sie Gubba'],['magne','Magne Almås','Sie Gubba']];
+const aaKinds=[['intensjon','Intensjonsavtale'],['kontrakt','Kontrakt']];
+let aaLoading=false;
+function aaElement(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
+function aaLink(d,text){const a=aaElement('a',text,'btn line small');a.href='/api/artist-agreements?file='+encodeURIComponent(d.id);a.download=d.name;return a;}
+function aaRender(docs){
+  const list=$('#aa-list');list.replaceChildren();
+  for(const [id,name,detail] of aaArtists){
+    const card=aaElement('article','','card aa-artist');card.append(aaElement('h2',name),aaElement('p',detail,'muted'));
+    const grid=aaElement('div','','aa-grid');card.append(grid);
+    for(const [kind,title] of aaKinds){
+      const slot=aaElement('div','','aa-doc');slot.append(aaElement('h3',title));
+      const files=docs.filter(d=>d.artist===id&&d.kind===kind);const latest=files[0];
+      if(latest){slot.append(aaElement('p',latest.name),aaElement('p','Lastet opp '+fmtWhen(latest.uploadedAt)+' · signaturstatus ikke kontrollert','muted'),aaLink(latest,'Åpne / last ned'));}
+      else slot.append(aaElement('p','Mangler originaldokument','muted'));
+      if(files.length>1){const old=document.createElement('details');old.append(aaElement('summary','Eldre versjoner ('+(files.length-1)+')'));for(const f of files.slice(1)){const link=document.createElement('a');link.href='/api/artist-agreements?file='+encodeURIComponent(f.id);link.download=f.name;link.textContent=f.name+' · '+fmtWhen(f.uploadedAt);old.append(link);}slot.append(old);}
+      const label=document.createElement('label');label.textContent=latest?'Last opp ny versjon':'Last opp original';const input=document.createElement('input');input.type='file';input.accept='.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';label.append(input);slot.append(label);
+      const btn=aaElement('button','Last opp','btn small'),msg=aaElement('p','','aa-status');btn.type='button';btn.disabled=true;input.onchange=()=>{btn.disabled=!input.files.length;msg.textContent='';};slot.append(btn,msg);
+      btn.onclick=async()=>{const file=input.files[0];if(!file)return;if(file.size>4*1024*1024){msg.textContent='Maks 4 MB per dokument.';return;}btn.disabled=true;msg.textContent='Laster opp …';
+        try{const j=await api('/api/artist-agreements',{method:'POST',headers:{'x-artist':id,'x-agreement-kind':kind,'x-filename':encodeURIComponent(file.name),'content-type':file.type||'application/octet-stream'},body:file});await aaLoad(j.duplicate?'Dokumentet finnes allerede.':'Dokumentet er lagret privat.');}
+        catch(e){msg.textContent=e.message;btn.disabled=false;}
+      };grid.append(slot);
+    }
+    list.append(card);
+  }
+}
+async function aaLoad(done=''){
+ if(aaLoading||document.body.classList.contains('hotel'))return;
+ aaLoading=true;$('#aa-status').textContent='Henter avtaler …';
+ try{const data=await api('/api/artist-agreements',{cache:'no-store'});aaRender(data.documents||[]);$('#aa-status').textContent=done||(data.documents?.length?'':'Ingen avtaledokumenter er lastet opp ennå.');}
+ catch(e){$('#aa-status').textContent=e.message;}finally{aaLoading=false;}
+}
+$('#aa-refresh').onclick=()=>aaLoad();
 let hiCursor='',hiCount=0,hiLoading=false;
 async function hiLoad(append=false){
   if(hiLoading)return;hiLoading=true;
