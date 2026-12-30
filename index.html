@@ -108,6 +108,15 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 .ledger span{font-size:.64rem;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
 
 /* kvelden */
+
+.evening-schedule{margin:0 0 clamp(16px,3vh,30px);padding:clamp(12px,2vw,22px) clamp(14px,2.4vw,28px);border:1px solid var(--hair);background:rgba(21,18,14,.55)}
+.evening-schedule h3{font-family:var(--body);font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 .65rem;font-weight:500}
+.evening-schedule ol{display:grid;grid-template-columns:1fr .85fr 1.35fr;list-style:none;padding:0;margin:0;gap:12px}
+.evening-schedule li{display:grid;gap:.15rem;border-left:1px solid var(--hair);padding-left:14px;color:var(--cream);font-size:clamp(.88rem,1.55vw,1rem);min-width:0}
+.evening-schedule li:first-child{border:0;padding-left:0}
+.evening-schedule .schedule-time{font-variant-numeric:tabular-nums;color:var(--gold);font-size:clamp(1rem,1.8vw,1.25rem);line-height:1.35;font-weight:500;white-space:nowrap}
+@media(max-width:640px){.evening-schedule ol{grid-template-columns:1fr;gap:0}.evening-schedule li,.evening-schedule li:first-child{grid-template-columns:minmax(108px,.9fr) 1.1fr;align-items:start;border:0;border-top:1px solid var(--hair);padding:.55rem 0;gap:10px}.evening-schedule li:first-child{border-top:0;padding-top:0}.evening-schedule .schedule-time{font-size:.95rem;white-space:normal}.evening-schedule li:last-child{padding-bottom:0}}
+
 .evening .top{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px);align-items:end;margin-bottom:clamp(20px,4vh,44px)}
 .acts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
 .acts li{padding:clamp(18px,3vh,30px) clamp(16px,2.4vw,32px);border-left:1px solid var(--hair)}
@@ -455,6 +464,14 @@ html:has(#hotelinquirydlg[open]),body:has(#hotelinquirydlg[open]){overflow:hidde
       <div><p class="kicker">Kvelden</p><h2 id="h-kvelden">En aften i <em>tre akter</em></h2></div>
       <p class="lede">Tre av landets mest kjente stemmer, et festlig dekket bord og én aften du sent vil glemme.</p>
     </div>
+    <section class="evening-schedule" aria-labelledby="evening-schedule-title">
+      <h3 id="evening-schedule-title">Tidsplan</h3>
+      <ol>
+        <li><span class="schedule-time"><time datetime="18:30">18.30</time>–<time datetime="19:15">19.15</time></span><span>Vinsmaking</span></li>
+        <li><span class="schedule-time"><time datetime="19:30">19.30</time></span><span>Til bords</span></li>
+        <li><span class="schedule-time"><time datetime="19:30">19.30</time>–ca. <time datetime="22:00">22.00</time></span><span>Middag og akustisk konsert</span></li>
+      </ol>
+    </section>
     <ol class="acts">
       <li><span class="num">I</span><h3>Vin</h3><p>Aftenen åpner med vinsmaking. Alle artistenes egne viner er med, og i tillegg tar vi med oss flere andre viner, over 20 forskjellige i alt. Her kan du smake dem og få vite mer om druene, distriktet og produsenten.</p></li>
       <li><span class="num">II</span><h3>Mat</h3><p>Aftenens midtpunkt er en treretters festmiddag, komponert av kjøkkenet med sesongens fineste råvarer og omsorg i hver detalj. Hele salen serveres samtidig, som ved et stort selskap. Vinpakken til maten er utarbeidet sammen med kokkene.</p></li>
