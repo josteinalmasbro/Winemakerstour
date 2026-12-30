@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/artist-signing.js": { "maxDuration": 120 },
+    "api/artist-signing-sync.js": { "maxDuration": 180 }
+  },
+  "crons": [
+    { "path": "/api/artist-signing-sync", "schedule": "*/15 * * * *" }
+  ]
+}

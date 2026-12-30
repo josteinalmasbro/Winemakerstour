@@ -213,6 +213,23 @@ async function cancel(j){
  j={...j,phase:'cancelled',signers:updateSigners(j,matched),updatedAt:new Date().toISOString(),message:'Signeringssaken er arkivert hos DocuSeal. Originaldokumentet er beholdt.'};
  await writeJsonBlob(pathJob(j.id),j);return await readJob(j.id);
 }
+// Only called by the separately authenticated scheduled route. Never create invitations or send email.
+export async function syncSigningJobs(checkOnly=false){
+ if(!configured())return {ok:false,configured:false,providerConnected:false};
+ if(checkOnly){
+   try{await ds('/templates?limit=1');return {ok:true,configured:true,providerConnected:true};}
+   catch(e){return {ok:false,configured:true,providerConnected:false,providerStatus:e.providerStatus||null};}
+ }
+ const active=(await jobs()).filter(j=>!terminal.has(j.phase));
+ if(!active.length)return {ok:true,configured:true,checked:0,failed:0,completed:0};
+ let failed=0,completed=0;
+ // Each job already has an immutable final marker; retries never create a new submission.
+ for(let i=0;i<active.length;i+=3){
+   const results=await Promise.allSettled(active.slice(i,i+3).map(refresh));
+   for(const r of results)if(r.status==='rejected')failed++;else if(r.value?.phase==='completed')completed++;
+ }
+ return {ok:failed===0,configured:true,checked:active.length,failed,completed};
+}
 export async function GET(request){
  if(!isAdmin(request))return response({error:'Ikke innlogget som administrator'},401);
  const q=new URL(request.url).searchParams,action=q.get('action')||'list';
