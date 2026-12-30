@@ -152,6 +152,7 @@ export function cleanContent(input) {
     city: str(d.city, 60),
     venue: str(d.venue, 140),
     ticketUrl: url(d.ticketUrl),
+    hotelAddress: str(d.hotelAddress,240),
     hotelUrl: (()=>{const v=url(d.hotelUrl);try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?v:'';}catch{return '';}})(),
     status: ['', 'utsolgt', 'fa-billetter'].includes(d.status) ? d.status : '',
     chain: ['', 'none', 'strawberry', 'scandic', 'thon', 'radisson-blu', 'radisson', 'best-western', 'first', 'classic-norway', 'de-historiske', 'marriott', 'hilton', 'norlandia'].includes(d.chain) ? d.chain : ''

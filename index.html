@@ -314,7 +314,12 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 /* Hotel venue links */
 .hotel-venue-link{border:0;background:none;font:inherit;color:var(--gold);text-decoration:underline;text-underline-offset:.22em;cursor:pointer;text-align:inherit;line-height:inherit;padding:0;white-space:normal;max-width:100%}
 .hotel-venue-link:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
-#hotelvenuedlg .btn{margin-top:1.2rem;white-space:normal;text-align:center}
+#hotelvenuedlg .venue-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:1.2rem}
+#hotelvenuedlg .btn{white-space:normal;text-align:center;margin:0;min-width:0}
+#hotelvenuedlg .venue-actions [hidden],#hotelvenuedlg p[hidden]{display:none!important}
+#hotelvenuedlg .venue-address{display:flex;flex-direction:column;gap:.15rem;border-left:2px solid var(--gold);padding:.4rem .85rem;margin:1rem 0;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+#hotelvenuedlg .venue-address b{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:500}
+@media(max-width:560px){#hotelvenuedlg .venue-actions{flex-direction:column}#hotelvenuedlg .venue-actions .btn{width:100%}}
 #hotelvenuedlg .venue-logo{display:flex;margin:0 0 1rem;align-items:center}
 #hotelvenuedlg .venue-logo:empty{display:none}
 #hotelvenuedlg .venue-logo img{max-width:150px;max-height:48px;object-fit:contain}
@@ -487,7 +492,7 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 <dialog id="newsdlg" aria-labelledby="nw-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><h3 id="nw-h">Nyheter</h3><ul class="newslist" id="newslist"></ul><div class="nlbox"><button class="linkbtn" type="button" data-newsletter>Meld deg på nyhetsbrevet</button></div></div></dialog><dialog id="nldlg" aria-labelledby="nl-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><h3 id="nl-h">Nyhetsbrev</h3><p>Meld deg på, så får du beskjed når billettene slippes og nye byer kommer til.</p><form class="nlform" id="nlform" novalidate><label>E-post<input type="email" name="email" autocomplete="email" required></label><label>Navn (valgfritt)<input type="text" name="name" autocomplete="name"></label><label class="hp" aria-hidden="true">Nettside<input type="text" name="website" tabindex="-1" autocomplete="off"></label><label class="consent"><input type="checkbox" name="consent" required><span>Ja, Winemakers Tour AS kan lagre e-postadressen min og sende meg nyhetsbrev. Jeg kan melde meg av når som helst ved å svare på et nyhetsbrev eller skrive til post@winemakerstour.no.</span></label><button class="btn" type="submit">Meld meg på</button><p class="msg" id="nlmsg" role="status"></p></form></div></dialog><dialog id="contactdlg" aria-labelledby="ct-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about contact"><h3 id="ct-h">Kontakt oss</h3><p>Ring, send SMS eller e-post, så hjelper vi deg.</p><a class="btn" href="tel:+4741496033">Ring 414 96 033</a><p><a href="mailto:post@winemakerstour.no">post@winemakerstour.no</a></p><p><button class="linkbtn" type="button" data-hotel-inquiry>Vil ditt hotell ha besøk av Winemakers Tour? Ta kontakt!</button></p><p><button class="linkbtn" type="button" data-newsletter>Meld deg på nyhetsbrevet</button></p><p class="credits">Winemakers Tour AS · Org.nr. 839 026 102</p></div></dialog><dialog id="aboutdlg" aria-labelledby="ab-h"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><h3 id="ab-h">Om siden</h3><p>Winemakers Tour AS · Org.nr. 839 026 102 · Kontakt: <a href="tel:+4741496033" style="color:inherit">414 96 033</a> · <a href="mailto:post@winemakerstour.no" style="color:inherit">post@winemakerstour.no</a></p><p class="credits">Foto: Arne Hurlen av Dmitry Valberg (<a href="https://commons.wikimedia.org/wiki/File:Arne_Hurlen_-_Postgirobygget.jpg">CC BY 2.0</a>). Ulf Risnes av Stein Langørgen (<a href="https://commons.wikimedia.org/wiki/File:Ulf_Risnes_1419.jpg">CC BY 4.0</a>). Konsertbilde av Soldatnytt (<a href="https://commons.wikimedia.org/wiki/File:Postgirobygget_on_stage.jpg">CC BY 2.0</a>). Bildene er beskåret og fargejustert. Sie Gubba-foto fra siegubba.no. Flaskebilder fra pgb.vin og siegubbavin.no.</p></div></dialog>
 
 
-<dialog id="hotelvenuedlg" aria-labelledby="hv-name"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><p class="kicker">Spillested</p><div id="hv-logo" class="venue-logo"></div><h3 id="hv-name"></h3><p id="hv-city" class="venue-city"></p><p>Les mer om hotellet, beliggenheten og overnatting på hotellets egen nettside.</p><a id="hv-link" class="btn" target="_blank" rel="noopener noreferrer">Besøk hotellets nettside ↗</a></div></dialog>
+<dialog id="hotelvenuedlg" aria-labelledby="hv-name"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><p class="kicker">Spillested</p><div id="hv-logo" class="venue-logo"></div><h3 id="hv-name"></h3><p id="hv-city" class="venue-city"></p><p id="hv-address" class="venue-address" hidden><b>Adresse</b><span id="hv-address-text"></span></p><p id="hv-about">Les mer om hotellet, beliggenheten og overnatting på hotellets egen nettside.</p><div class="venue-actions"><a id="hv-link" class="btn" target="_blank" rel="noopener noreferrer">Besøk hotellets nettside ↗</a><a id="hv-directions" class="btn line" target="_blank" rel="noopener noreferrer" hidden>Vis meg veien dit ↗</a></div></div></dialog>
 <dialog id="hotelinquirydlg" aria-labelledby="hi-h"><button class="x" type="button" data-close aria-label="Lukk">×</button>
   <div class="about"><p class="kicker">For hoteller</p><h3 id="hi-h">Vil ditt hotell ha besøk av Winemakers Tour?</h3><p>Har dere en sal med plass til minst 300 gjester ved bord? Send oss en uforpliktende henvendelse, så tar vi kontakt.</p>
     <form id="hotelform">
@@ -627,21 +632,27 @@ function renderNews(news){
   news.forEach(x=>{const li=el('li');if(x.date){const t=el('time','',fmtDate(x.date));t.dateTime=x.date;li.append(t);}li.append(el('h4','',x.title));paras(li,x.text);if(x.linkUrl)li.append(tixLink(x.linkUrl,x.linkLabel));list.append(li);});
 }
 function openHotelVenue(d){
-  const url=window.WMT_HOTEL_LINKS?.resolve(d);if(!url)return;
+  const l=window.WMT_HOTEL_LINKS;if(!l?.available(d))return;const url=l.resolve(d),address=l.address(d),directions=l.directions(d);
   document.getElementById('hv-name').textContent=d.venue;
   document.getElementById('hv-city').textContent=d.city+(d.date?' · '+fmtDate(d.date):'');
   const logo=document.getElementById('hv-logo');logo.replaceChildren();
   const chain=window.WMT_HOTEL_CHAINS?.resolve(d);if(chain)logo.append(window.WMT_HOTEL_CHAINS.badge(chain));
-  document.getElementById('hv-link').href=url;document.getElementById('hotelvenuedlg').showModal();
+  document.getElementById('hv-address-text').textContent=address;
+  document.getElementById('hv-address').hidden=!address;
+  document.getElementById('hv-about').hidden=!url;
+  const website=document.getElementById('hv-link'),map=document.getElementById('hv-directions');
+  website.hidden=!url;if(url)website.href=url;else website.removeAttribute('href');
+  map.hidden=!directions;if(directions)map.href=directions;else map.removeAttribute('href');
+  document.getElementById('hotelvenuedlg').showModal();
 }
 function venueLabel(d){
-  if(!window.WMT_HOTEL_LINKS?.resolve(d))return document.createTextNode(d.venue||'');
+  if(!window.WMT_HOTEL_LINKS?.available(d))return document.createTextNode(d.venue||'');
   const b=el('button','hotel-venue-link',d.venue);b.type='button';b.onclick=()=>openHotelVenue(d);return b;
 }
 // The static five-date fallback also retains the verified hotel links if content fetching fails.
 document.querySelectorAll('.dates li').forEach(li=>{
   const city=li.querySelector('.city')?.textContent,st=li.querySelector('.st');if(!st)return;
-  const d={city,venue:st.textContent};if(window.WMT_HOTEL_LINKS?.resolve(d))st.replaceChildren(venueLabel(d));
+  const d={city,venue:st.textContent};if(window.WMT_HOTEL_LINKS?.available(d))st.replaceChildren(venueLabel(d));
 });
 function renderDates(dates){
   const ul=document.querySelector('.dates');ul.replaceChildren();
