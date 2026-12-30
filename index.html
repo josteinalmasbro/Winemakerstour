@@ -325,6 +325,16 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 #hotelvenuedlg .venue-logo img{max-width:150px;max-height:48px;object-fit:contain}
 #hotelvenuedlg .venue-city{color:var(--mute)}
 /* Hotel interest: presentation follows the existing cream/gold palette. */
+#hotelinquirydlg{position:fixed;inset:0;margin:auto;max-height:86vh;max-height:min(86svh,calc(100dvh - 24px));overflow:hidden;overscroll-behavior:contain}
+#hotelinquirydlg[open]{display:flex;flex-direction:column}
+#hotelinquirydlg .hotel-dialog-toolbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px clamp(24px,4vw,44px);background:rgba(21,18,14,.96);border-bottom:1px solid var(--hair)}
+#hotelinquirydlg .hotel-dialog-toolbar .kicker{margin:0}
+#hotelinquirydlg .hotel-dialog-toolbar .x{position:static;flex:0 0 44px;width:44px;height:44px;background:var(--cellar)}
+#hotelinquirydlg .hotel-dialog-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding-top:clamp(14px,2vw,26px);scroll-padding:16px}
+#hotelinquirydlg .hotel-dialog-body h3{padding-right:0}
+@media(max-height:520px){#hotelinquirydlg{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}#hotelinquirydlg .hotel-dialog-toolbar{padding-top:4px;padding-bottom:4px}}
+html:has(#hotelinquirydlg[open]),body:has(#hotelinquirydlg[open]){overflow:hidden}
+
 .hotel-cta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem 1rem;margin:1.25rem auto 0;color:var(--cream);font-size:.9rem;text-align:center}
 .hotel-cta button{background:none;border:0;border-bottom:1px solid var(--gold);color:var(--gold);font:inherit;cursor:pointer;min-height:40px;padding:.25rem .1rem}
 #hotelform{display:grid;gap:.9rem;margin-top:1.2rem}.hotelform-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
@@ -493,8 +503,9 @@ dialog .x:hover{border-color:var(--gold);color:var(--gold)}
 
 
 <dialog id="hotelvenuedlg" aria-labelledby="hv-name"><button class="x" type="button" data-close aria-label="Lukk">×</button><div class="about"><p class="kicker">Spillested</p><div id="hv-logo" class="venue-logo"></div><h3 id="hv-name"></h3><p id="hv-city" class="venue-city"></p><p id="hv-address" class="venue-address" hidden><b>Adresse</b><span id="hv-address-text"></span></p><p id="hv-about">Les mer om hotellet, beliggenheten og overnatting på hotellets egen nettside.</p><div class="venue-actions"><a id="hv-link" class="btn" target="_blank" rel="noopener noreferrer">Besøk hotellets nettside ↗</a><a id="hv-directions" class="btn line" target="_blank" rel="noopener noreferrer" hidden>Vis meg veien dit ↗</a></div></div></dialog>
-<dialog id="hotelinquirydlg" aria-labelledby="hi-h"><button class="x" type="button" data-close aria-label="Lukk">×</button>
-  <div class="about"><p class="kicker">For hoteller</p><h3 id="hi-h">Vil ditt hotell ha besøk av Winemakers Tour?</h3><p>Har dere en sal med plass til minst 300 gjester ved bord? Send oss en uforpliktende henvendelse, så tar vi kontakt.</p>
+<dialog id="hotelinquirydlg" aria-labelledby="hi-h" closedby="none" data-close-only>
+  <div class="hotel-dialog-toolbar"><p class="kicker">For hoteller</p><button class="x" type="button" data-close aria-label="Lukk">×</button></div>
+  <div class="about hotel-dialog-body"><h3 id="hi-h">Vil ditt hotell ha besøk av Winemakers Tour?</h3><p>Har dere en sal med plass til minst 300 gjester ved bord? Send oss en uforpliktende henvendelse, så tar vi kontakt.</p>
     <form id="hotelform">
       <label>By / sted *<input id="hi-city" name="city" type="text" list="hi-cities" maxlength="60" placeholder="Velg eller skriv inn by" autocomplete="address-level2" required></label>
       <datalist id="hi-cities"><option value="Oslo"><option value="Bergen"><option value="Trondheim"><option value="Stavanger"><option value="Tromsø"><option value="Bodø"><option value="Drammen"><option value="Tønsberg"><option value="Kristiansand"><option value="Ålesund"><option value="Molde"><option value="Kristiansund"><option value="Hamar"><option value="Lillehammer"><option value="Fredrikstad"><option value="Sarpsborg"><option value="Haugesund"><option value="Sandefjord"><option value="Harstad"><option value="Alta"><option value="Steinkjer"><option value="Namsos"><option value="Levanger"><option value="Stjørdal"></datalist>
@@ -524,7 +535,7 @@ function route(){
   const h=location.hash.slice(1);
   const id=PAGES.includes(h)?h:'start';
   closeFlip(true);
-  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  document.querySelectorAll('dialog[open]:not([data-close-only])').forEach(d=>d.close());
   document.querySelectorAll('.page').forEach(p=>{const on=p.id===id;p.classList.toggle('on',on);p.inert=!on;if(on)p.scrollTop=0;});
   document.querySelectorAll('nav a[href^="#"]').forEach(a=>{a.getAttribute('href')==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   const t=document.getElementById(id).querySelector('h2,h1');document.title=id==='start'?'Winemakers Tour':(t?t.textContent+' – Winemakers Tour':'Winemakers Tour');
@@ -555,7 +566,8 @@ function openWine(id){
 }
 document.querySelectorAll('.bottle').forEach(b=>b.addEventListener('click',()=>openWine(b.dataset.wine)));
 document.querySelectorAll('dialog').forEach(d=>{
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-close]')||(e.target===d&&!d.hasAttribute('data-close-only')))d.close();});
+  if(d.hasAttribute('data-close-only'))d.addEventListener('cancel',e=>e.preventDefault());
 });
 document.getElementById('aboutbtn').addEventListener('click',()=>document.getElementById('aboutdlg').showModal());
 document.getElementById('contactlink').addEventListener('click',e=>{e.preventDefault();document.getElementById('contactdlg').showModal();});
@@ -716,7 +728,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadConten
 addEventListener('hashchange',()=>{if(['#turne','#billetter'].includes(location.hash))loadContent();});
 
 /* nyhetsbrev */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-newsletter]');if(!t)return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('nldlg').showModal();setTimeout(()=>document.querySelector('#nlform input[name=email]').focus(),80);});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-newsletter]');if(!t)return;document.querySelectorAll('dialog[open]:not([data-close-only])').forEach(d=>d.close());document.getElementById('nldlg').showModal();setTimeout(()=>document.querySelector('#nlform input[name=email]').focus(),80);});
 document.getElementById('nlform').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,msg=document.getElementById('nlmsg'),btn=f.querySelector('button[type=submit]');
   msg.className='msg';msg.textContent='';

@@ -23,7 +23,7 @@
   hotel.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close();return;}if(list.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move(active+(e.key==='ArrowDown'?1:-1));}else if(e.key==='Enter'&&active>=0){e.preventDefault();select(results[active]);}});
   hotel.addEventListener('blur',e=>{if(!list.contains(e.relatedTarget))close();});
   dlg.addEventListener('close',close);
-  document.addEventListener('click',e=>{if(!e.target.closest('[data-hotel-inquiry]'))return;document.querySelectorAll('dialog[open]').forEach(d=>d.close());dlg.showModal();city.focus();});
+  document.addEventListener('click',e=>{if(!e.target.closest('[data-hotel-inquiry]')||dlg.open)return;document.querySelectorAll('dialog[open]:not([data-close-only])').forEach(d=>d.close());dlg.showModal();city.focus();});
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(!form.reportValidity())return;
     const data=Object.fromEntries(new FormData(form));data.consent=form.elements.consent.checked;data.capacity=Number(data.capacity);
