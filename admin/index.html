@@ -90,6 +90,10 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
 .date-field input[type="date"]{display:block;-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%;inline-size:100%;min-inline-size:0;max-inline-size:100%;min-height:44px;margin-inline:0;padding:.65em .75em;font-size:1rem;text-align:left}
 .date-field input[type="date"]::-webkit-date-and-time-value{min-width:0;margin:0;text-align:left}
 .date-field input[type="date"]::-webkit-datetime-edit{min-width:0;padding:0}
+/* Artist agreements: private digital-signing workflow */
+.aa-signing-config{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;background:var(--cellar);border:1px solid var(--hair);margin:0 0 14px}.aa-signing-config>div{flex:1 1 250px}.aa-signing-config p{margin:4px 0;font-size:.8rem}.aa-connected{color:#86d7a2}.aa-not-connected{color:#efaaa9}.aa-job{margin-top:10px;border-top:1px solid var(--hair);padding-top:9px}.aa-job .btn{margin:3px 4px 3px 0}.aa-job .muted{font-size:.78rem}.aa-chip{font-size:.8rem;background:rgba(194,164,105,.14);padding:4px 8px;color:var(--gold);display:inline-block;margin:3px 0}.aa-chip.done{color:#86d7a2}.aa-chip.warn{color:#efaaa9}.aa-doc .aa-history{margin-bottom:14px}.aa-doc .aa-history-item{border-bottom:1px solid var(--hair);padding:6px 0}
+#aa-dialog{box-sizing:border-box;background:var(--oak);color:var(--cream);border:1px solid var(--hair);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;overflow:auto;z-index:10000}#aa-dialog::backdrop{background:#000b}.aa-dialog-inner{padding:18px}.aa-dialog-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--oak);padding:5px 0 10px;z-index:1}.aa-dialog-head h2{margin:0;font-size:1.5rem}.aa-dialog-inner p{font-size:.9rem;line-height:1.45}.aa-signers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.aa-signers fieldset{min-width:0;border:1px solid var(--hair);padding:10px}.aa-signers legend{font-size:.86rem;color:var(--gold)}.aa-confirm{display:flex;align-items:flex-start;gap:9px;margin:18px 0!important;color:var(--cream)!important;font-size:.85rem}.aa-confirm input{flex:none;width:18px;height:18px;margin:0!important}.aa-dialog-msg{min-height:1.3em}.aa-dialog-inner .btn{white-space:normal}.aa-copy{word-break:break-all}
+@media(max-width:600px){.aa-signers{grid-template-columns:1fr}.aa-signing-config .btn{flex:1 1 auto}.aa-dialog-inner{padding:12px}.aa-dialog-head h2{font-size:1.3rem}}
 </style>
 </head>
 <body>
@@ -203,7 +207,9 @@ body.hotel .tabs button:not([data-tab=screens]):not([data-tab=qr]),body.hotel #s
     <section class="panel" id="panel-agreements" hidden>
       <div class="subhead"><div><h2 style="font-size:1.9rem">Artistavtaler</h2><p class="muted">Intensjonsavtaler og kontrakter per artist</p></div><button class="btn line small" type="button" id="aa-refresh">Oppdater</button></div>
       <p class="help">Originaldokumentene er private og tilgjengelige kun for administrator. Last opp PDF eller Word (.docx), maks 4 MB. Siste opplasting vises som gjeldende dokument; eldre versjoner beholdes. Opplasting betyr ikke at avtalen er signert.</p>
+      <div class="aa-signing-config"><div><strong>Digital signering · DocuSeal EU</strong><p class="muted" id="aa-provider-status" role="status">Kontrollerer tilkobling …</p></div><button class="btn line small" id="aa-check-provider" type="button">Sjekk tilkobling</button><button class="btn line small" id="aa-update-signing" type="button">Oppdater signeringsstatus</button></div>
       <div id="aa-status" role="status" class="muted"></div><div id="aa-list"></div>
+      <dialog id="aa-dialog" aria-labelledby="aa-dialog-title"><div class="aa-dialog-inner" id="aa-dialog-content"></div></dialog>
     </section>
     <section class="panel" id="panel-inquiries" hidden>
       <div class="subhead"><div><div class="count" id="hi-count">–</div><div class="muted">hotellhenvendelser</div></div><button class="btn line small" type="button" id="hi-reload">Oppdater</button></div>
@@ -914,10 +920,103 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 });
 const aaArtists=[['arne','Arne Hurlen','Postgirobygget'],['ulf','Ulf Risnes','Tre Små Kinesere'],['petter','Petter Øien','Sie Gubba'],['magne','Magne Almås','Sie Gubba']];
 const aaKinds=[['intensjon','Intensjonsavtale'],['kontrakt','Kontrakt']];
-let aaLoading=false;
+let aaLoading=false,aaJobs=[],aaConfigured=false,aaConnected=false,aaRefreshing=false,aaCheckBusy=false,aaDocs=[];
+const aaEndpoint='/api/artist-signing';
+const aaTerminal=new Set(['completed','declined','expired','cancelled']);
+const aaStatusNames={creating:'Oppretter …',unconfirmed:'Må kontrolleres',pending:'Til signering',archiving:'Begge har signert · arkiverer',completed:'Signert og arkivert',declined:'Avvist',expired:'Utløpt',cancelled:'Avsluttet'};
+const aaSignerStatus={pending:'Venter',sent:'Sendt',opened:'Åpnet',completed:'Signert',declined:'Avvist',expired:'Utløpt'};
 function aaElement(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function aaLink(d,text){const a=aaElement('a',text,'btn line small');a.href='/api/artist-agreements?file='+encodeURIComponent(d.id);a.download=d.name;return a;}
+function aaAction(text,fn,cls='btn line small'){const b=aaElement('button',text,cls);b.type='button';b.onclick=fn;return b;}
+function aaArchiveLink(j,kind,text){const a=aaElement('a',text,'btn line small');a.href=aaEndpoint+'?'+new URLSearchParams({action:'download',id:j.id,kind});return a;}
+async function aaPost(body){return await api(aaEndpoint,{method:'POST',headers:{'content-type':'application/json','x-wmt-signing':'1'},body:JSON.stringify(body)});}
+function aaUpdateJob(job){aaJobs=[job,...aaJobs.filter(j=>j.id!==job.id)];}
+function aaConfigDisplay(message=''){
+ const e=$('#aa-provider-status');e.className=aaConnected?'aa-connected':'aa-not-connected';
+ e.textContent=message||(aaConnected?'Tilkoblet og klar for utsending':aaConfigured?'Nøkkel lagt inn · sjekk tilkobling':'Ikke tilkoblet: DocuSeal EU må aktiveres før utsending.');
+}
+async function aaCheckProvider(){
+ if(aaCheckBusy)return;aaCheckBusy=true;$('#aa-check-provider').disabled=true;aaConfigDisplay('Kontrollerer tilkobling …');
+ try{const j=await api(aaEndpoint+'?action=check',{cache:'no-store'});aaConfigured=j.configured;aaConnected=j.connected;aaConfigDisplay(j.message);aaRender(aaDocs);}
+ catch(e){aaConnected=false;aaConfigDisplay(e.message);}
+ finally{aaCheckBusy=false;$('#aa-check-provider').disabled=false;}
+}
+function aaJobView(j){
+ const el=aaElement('div','','aa-job'),n=j.signers.filter(s=>s.completedAt).length;
+ el.append(aaElement('span',(aaStatusNames[j.phase]||j.phase)+' · '+n+'/2 signert','aa-chip'+(j.phase==='completed'?' done':['unconfirmed','declined','expired'].includes(j.phase)?' warn':'')));
+ if(j.completedAt)el.append(aaElement('p','Fullført '+fmtWhen(j.completedAt),'muted'));
+ else if(j.updatedAt)el.append(aaElement('p','Oppdatert '+fmtWhen(j.updatedAt),'muted'));
+ if(j.message)el.append(aaElement('p',j.message,'muted'));
+ for(const [i,si] of j.signers.entries()){
+  const row=aaElement('div','','aa-job');
+  row.append(aaElement('p',(i===0?'Arrangør: ':'Artist/representant: ')+si.name),aaElement('p',si.email+' · '+(aaSignerStatus[si.status]||si.status)+(si.completedAt?' '+fmtWhen(si.completedAt):si.sentAt?' · e-post '+fmtWhen(si.sentAt):''),'muted'));
+  if(j.phase==='pending'&&!si.completedAt&&si.link){
+    row.append(aaAction('Kopier personlig signeringslenke',async()=>{
+      try{await navigator.clipboard.writeText(si.link);$('#aa-status').textContent='Personlig signeringslenke kopiert.';}
+      catch{window.prompt('Kopier denne personlige lenken:',si.link);}
+    }));
+    if(i===0) {const a=aaElement('a','Åpne min signering','btn line small');a.href=si.link;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}
+    row.append(aaAction('Send påminnelse',async(e)=>{
+      if(!window.confirm('Send en ny signeringsinvitasjon til '+si.name+' ('+si.email+')?'))return;
+      const b=e.currentTarget;b.disabled=true;
+      try{const r=await aaPost({id:j.id,action:'remind',index:i,confirmed:true});aaUpdateJob(r.job);aaRender(aaDocs);$('#aa-status').textContent='Påminnelse bekreftet hos DocuSeal.';}
+      catch(err){$('#aa-status').textContent=err.message;}
+      finally{b.disabled=false;}
+    }));
+  }
+  el.append(row);
+ }
+ if(j.phase==='completed')el.append(aaArchiveLink(j,'signed','Signert PDF'),aaArchiveLink(j,'audit','Signeringsbevis'));
+ else if(!aaTerminal.has(j.phase)){
+   el.append(aaAction('Oppdater status',()=>aaRefreshJobs([j])));
+   if(j.phase==='pending'&&!j.signers.some(s=>s.completedAt))el.append(aaAction('Avslutt usignert utsending',async(e)=>{
+     if(!confirm('Avslutte denne signeringssaken hos DocuSeal? Signeringslenkene blir utilgjengelige. Originaldokumentet beholdes.'))return;
+     const b=e.currentTarget;b.disabled=true;
+     try{const r=await aaPost({id:j.id,action:'cancel',confirmed:true});aaUpdateJob(r.job);aaRender(aaDocs);$('#aa-status').textContent=r.job.message;}
+     catch(err){$('#aa-status').textContent=err.message;}
+     finally{b.disabled=false;}
+   }));
+ }
+ return el;
+}
+function aaOpenSend(d){
+ if(!aaConnected){$('#aa-status').textContent='Sjekk tilkoblingen til DocuSeal EU før utsending.';return;}
+ const dialog=$('#aa-dialog'),area=$('#aa-dialog-content');area.replaceChildren();
+ const head=aaElement('div','','aa-dialog-head');
+ const close=aaAction('✕',()=>dialog.close());close.setAttribute('aria-label','Lukk');
+ const h=aaElement('h2','Send avtale til signering');h.id='aa-dialog-title';head.append(h,close);area.append(head);
+ area.append(aaElement('p',d.name),aaElement('p','AVTALE: '+aaArtists.find(a=>a[0]===d.artist)[1]+' · '+aaKinds.find(a=>a[0]===d.kind)[1],'muted'),aaLink(d,'Les nøyaktig dokumentversjon før utsending'));
+ area.append(aaElement('p','DocuSeal EU sender én personlig signeringslenke til hver av de to partene. Dokumentet får en egen signaturside; originalsidene endres ikke. Lenken krever e-postverifisering og utløper etter 30 dager. Begge partene skal signere selv. Ingen e-post sendes før du bekrefter.','muted'));
+ const form=aaElement('form'),fields=aaElement('div','','aa-signers'),inputs=[];
+ const defaults=[['Jostein Almåsbro',''],d.artist==='ulf'?['Eirik Søreide (Polar Artist AS)']:[aaArtists.find(a=>a[0]===d.artist)[1]]];
+ for(let i=0;i<2;i++){
+   const fs=aaElement('fieldset');fs.append(aaElement('legend',i===0?'For Winemakers Tour AS':'For artisten / representant'));
+   const name=aaElement('input');name.type='text';name.required=true;name.maxLength=120;name.value=defaults[i][0]||'';name.autocomplete='off';
+   const email=aaElement('input');email.type='email';email.required=true;email.maxLength=254;email.value=i===1&&d.artist==='ulf'?'eirik@polarartist.no':'';email.autocomplete='off';
+   for(const [label,input] of [['Navn',name],['E-post',email]]){const l=aaElement('label',label);l.append(input);fs.append(l);}
+   if(i===1&&d.artist==='ulf')fs.append(aaElement('p','Kontroller at representanten har fullmakt til å signere på vegne av Ulf Risnes.','muted'));
+   inputs.push({name,email});fields.append(fs);
+ }
+ form.append(fields);
+ const check=aaElement('input');check.type='checkbox';check.required=true;
+ const label=aaElement('label','','aa-confirm');label.append(check,aaElement('span','Jeg har lest riktig PDF, fylt eventuelle tomme avtalevilkår og kontrollert at begge signatarene har fullmakt og riktige e-postadresser.'));
+ const msg=aaElement('p','','aa-dialog-msg muted');msg.setAttribute('role','status');const submit=aaElement('button','Send til begge for signering','btn');submit.type='submit';
+ form.append(label,submit,msg);area.append(form);
+ form.onsubmit=async e=>{
+   e.preventDefault();if(!check.checked)return;
+   const signers=inputs.map(i=>({name:i.name.value.trim(),email:i.email.value.trim()}));
+   if(signers[0].email.toLowerCase()===signers[1].email.toLowerCase()){msg.textContent='Bruk to forskjellige e-postadresser.';return;}
+   if(!confirm('Send «'+d.name+'» til følgende to mottakere?\n\n'+signers.map(s=>s.name+' <'+s.email+'>').join('\n')+'\n\nDette sender en virkelig avtale til digital signering.'))return;
+   submit.disabled=true;close.disabled=true;msg.textContent='Oppretter signering hos DocuSeal EU …';
+   try{const r=await aaPost({action:'send',documentId:d.id,signers,confirmed:true});aaUpdateJob(r.job);dialog.close();aaRender(aaDocs);$('#aa-status').textContent=r.job.message||'Signeringssaken er opprettet.';}
+   catch(error){msg.textContent=error.message;await aaLoad('Utsendingen ble ikke bekreftet.');}
+   finally{submit.disabled=false;close.disabled=false;}
+ };
+ dialog.showModal();
+}
+$('#aa-dialog').addEventListener('cancel',e=>e.preventDefault());
 function aaRender(docs){
+  aaDocs=docs;
   const list=$('#aa-list');list.replaceChildren();
   for(const [id,name,detail] of aaArtists){
     const card=aaElement('article','','card aa-artist');card.append(aaElement('h2',name),aaElement('p',detail,'muted'));
@@ -925,9 +1024,17 @@ function aaRender(docs){
     for(const [kind,title] of aaKinds){
       const slot=aaElement('div','','aa-doc');slot.append(aaElement('h3',title));
       const files=docs.filter(d=>d.artist===id&&d.kind===kind);const latest=files[0];
-      if(latest){slot.append(aaElement('p',latest.name),aaElement('p','Lastet opp '+fmtWhen(latest.uploadedAt)+' · signaturstatus ikke kontrollert','muted'),aaLink(latest,'Åpne / last ned'));}
-      else slot.append(aaElement('p','Mangler originaldokument','muted'));
-      if(files.length>1){const old=document.createElement('details');old.append(aaElement('summary','Eldre versjoner ('+(files.length-1)+')'));for(const f of files.slice(1)){const link=document.createElement('a');link.href='/api/artist-agreements?file='+encodeURIComponent(f.id);link.download=f.name;link.textContent=f.name+' · '+fmtWhen(f.uploadedAt);old.append(link);}slot.append(old);}
+      if(latest){
+        slot.append(aaElement('p',latest.name),aaElement('p','Lastet opp '+fmtWhen(latest.uploadedAt),'muted'),aaLink(latest,'Åpne / last ned'));
+        const job=aaJobs.find(j=>j.documentId===latest.id);const active=aaJobs.find(j=>j.artist===id&&j.kind===kind&&!aaTerminal.has(j.phase));
+        if(job)slot.append(aaJobView(job));
+        else{
+          const b=aaAction('Send til digital signering',()=>aaOpenSend(latest),'btn small');b.disabled=!aaConnected||!latest.name.toLowerCase().endsWith('.pdf')||!!active;slot.append(b);
+          if(!latest.name.toLowerCase().endsWith('.pdf'))slot.append(aaElement('p','Last opp PDF før digital signering.','muted'));
+          else if(active)slot.append(aaElement('p','En eldre versjon har allerede en aktiv signeringssak.','muted'));
+        }
+      }else slot.append(aaElement('p','Mangler originaldokument','muted'));
+      if(files.length>1){const old=aaElement('details','','aa-history');old.append(aaElement('summary','Eldre versjoner ('+(files.length-1)+')'));for(const f of files.slice(1)){const row=aaElement('div','','aa-history-item');row.append(aaElement('p',f.name+' · '+fmtWhen(f.uploadedAt),'muted'),aaLink(f,'Last ned original'));const job=aaJobs.find(j=>j.documentId===f.id);if(job)row.append(aaJobView(job));old.append(row);}slot.append(old);}
       const label=document.createElement('label');label.textContent=latest?'Last opp ny versjon':'Last opp original';const input=document.createElement('input');input.type='file';input.accept='.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';label.append(input);slot.append(label);
       const btn=aaElement('button','Last opp','btn small'),msg=aaElement('p','','aa-status');btn.type='button';btn.disabled=true;input.onchange=()=>{btn.disabled=!input.files.length;msg.textContent='';};slot.append(btn,msg);
       btn.onclick=async()=>{const file=input.files[0];if(!file)return;if(file.size>4*1024*1024){msg.textContent='Maks 4 MB per dokument.';return;}btn.disabled=true;msg.textContent='Laster opp …';
@@ -941,10 +1048,25 @@ function aaRender(docs){
 async function aaLoad(done=''){
  if(aaLoading||document.body.classList.contains('hotel'))return;
  aaLoading=true;$('#aa-status').textContent='Henter avtaler …';
- try{const data=await api('/api/artist-agreements',{cache:'no-store'});aaRender(data.documents||[]);$('#aa-status').textContent=done||(data.documents?.length?'':'Ingen avtaledokumenter er lastet opp ennå.');}
- catch(e){$('#aa-status').textContent=e.message;}finally{aaLoading=false;}
+ try{
+   const data=await api('/api/artist-agreements',{cache:'no-store'});aaDocs=data.documents||[];
+   try{const signing=await api(aaEndpoint,{cache:'no-store'});aaJobs=signing.jobs||[];aaConfigured=signing.configured;if(!aaConfigured)aaConnected=false;aaConfigDisplay();}catch(e){aaConnected=false;aaConfigDisplay(e.message);}
+   aaRender(aaDocs);$('#aa-status').textContent=done||(aaDocs.length?'':'Ingen avtaledokumenter er lastet opp ennå.');
+ }catch(e){$('#aa-status').textContent=e.message;}finally{aaLoading=false;}
+ if(aaConfigured&&!aaConnected)aaCheckProvider().catch(()=>{});
+}
+async function aaRefreshJobs(selected=aaJobs.filter(j=>!aaTerminal.has(j.phase)),silent=false){
+ if(aaRefreshing||!aaConfigured||!selected.length)return;aaRefreshing=true;$('#aa-update-signing').disabled=true;
+ if(!silent)$('#aa-status').textContent='Oppdaterer signeringsstatus …';
+ let failed=0;
+ for(const j of selected){try{const r=await aaPost({id:j.id,action:'refresh'});aaUpdateJob(r.job);}catch{failed++;}}
+ aaRefreshing=false;$('#aa-update-signing').disabled=false;aaRender(aaDocs);
+ if(!silent)$('#aa-status').textContent=failed?'Noen statuser kunne ikke oppdateres. Prøv igjen.':'Signeringsstatus er oppdatert.';
 }
 $('#aa-refresh').onclick=()=>aaLoad();
+$('#aa-check-provider').onclick=()=>aaCheckProvider();
+$('#aa-update-signing').onclick=()=>aaRefreshJobs();
+setInterval(()=>{const panel=$('#panel-agreements');if(panel&&!panel.hidden&&!$('#aa-dialog').open&&!document.hidden&&![...panel.querySelectorAll('input[type=file]')].some(i=>i.files.length))aaRefreshJobs(undefined,true).catch(()=>{});},90000);
 let hiCursor='',hiCount=0,hiLoading=false;
 async function hiLoad(append=false){
   if(hiLoading)return;hiLoading=true;
