@@ -95,9 +95,11 @@ nav ul a.btn:hover,nav ul a.btn[aria-current="page"]{color:var(--gold);backgroun
 .ticket-included h2{font-family:var(--body);font-size:.68rem;font-weight:500;letter-spacing:.17em;text-transform:uppercase;color:var(--gold);margin:0 0 .42rem;line-height:1.3}
 .ticket-included ul{display:flex;justify-content:center;flex-wrap:wrap;gap:.18rem 1rem;list-style:none;padding:0;margin:0}
 .ticket-included li{display:flex;align-items:center;gap:.4em;font-size:clamp(.85rem,1.5vw,1.02rem);line-height:1.45;color:var(--cream);text-align:left}
+.ticket-included .ticket-price{margin:.45rem 0 0;padding-top:.42rem;border-top:1px solid var(--hair);font-size:.8rem;color:var(--cream);line-height:1.45}.ticket-price strong{font-family:var(--display);font-size:clamp(1.2rem,2.2vw,1.55rem);font-weight:600;color:var(--gold);white-space:nowrap;margin-right:.25rem}.ticket-price span{color:var(--mute)}
 .ticket-included li::before{content:"✓";font-size:.86em;color:var(--gold);flex:none}
 @media(max-width:560px){.ticket-included{padding:.5rem .7rem}.ticket-included ul{display:grid;gap:.12rem;justify-content:center}.ticket-included li{font-size:.87rem}.ticket-included h2{font-size:.62rem;letter-spacing:.14em}}
 
+@media(max-height:520px) and (min-width:561px){#start .wordmark{width:min(100%,540px);max-height:76px}#start .names{font-size:1.1rem;margin:.4rem 0 .5rem}.ticket-included{padding:.35rem .6rem;margin-bottom:.65rem}.ticket-included h2{margin-bottom:.2rem}.ticket-included .ticket-price{padding-top:.25rem;margin-top:.25rem}.ticket-included .ticket-price strong{font-size:1.2rem}}
 .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .ledger{margin-top:clamp(18px,4vh,46px);width:min(100%,820px);border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(4,1fr)}
 .ledger div{padding:16px 8px 6px;border-left:1px solid var(--hair)}
@@ -438,6 +440,7 @@ html:has(#hotelinquirydlg[open]),body:has(#hotelinquirydlg[open]){overflow:hidde
     <section class="ticket-included" aria-labelledby="ticket-included-title">
       <h2 id="ticket-included-title">Dette er inkludert i billetten</h2>
       <ul><li>Vinsmaking</li><li>Treretters middag inkl. vinpakke</li><li>Akustisk konsert med artistene</li></ul>
+      <p class="ticket-price"><strong>1 950 kr per person</strong> <span>+ billettgebyr · Tønsberg: 25 kr, totalt 1 975 kr med e-billett.</span></p>
     </section>
     <div class="actions"><a class="btn" href="#turne">Se turnéplanen</a><a class="btn line" href="#kvelden">Slik blir kvelden</a></div>
     <div class="hotel-cta"><span>Vil ditt hotell ha besøk av Winemakers Tour?</span><button type="button" data-hotel-inquiry>Ta kontakt!</button></div>
