@@ -18,27 +18,40 @@ async function query(filters){
   const d=await r.json();
   return (d._embedded?.underenheter||[]).filter(u=>!u.slettedato&&!u.nedleggelsesdato&&u.beliggenhetsadresse?.landkode==='NO'&&u.naeringskode1?.kode==='55.100').map(result);
 }
+const cityCache=new Map();
+function cityQuery(city){
+  const k=city.toLocaleUpperCase('nb-NO');
+  const now=Date.now(), cached=cityCache.get(k);
+  if(cached&&cached.until>now)return cached.promise;
+  if(cityCache.size>=64)cityCache.delete(cityCache.keys().next().value);
+  const promise=Promise.allSettled([query({'beliggenhetsadresse.kommune':k}),query({'beliggenhetsadresse.poststed':k})]);
+  cityCache.set(k,{until:now+5*60*1000,promise});
+  promise.then(r=>{if(r.some(x=>x.status==='rejected')&&cityCache.get(k)?.promise===promise)cityCache.delete(k);});
+  return promise;
+}
 export async function GET(request){
-  if(!isAdmin(request))return json({error:'Ikke innlogget'},{status:401});
   const params=new URL(request.url).searchParams;
+  const publicSearch=params.get('public')==='1';
+  if(!publicSearch&&!isAdmin(request))return json({error:'Ikke innlogget'},{status:401});
   const raw=(params.get('q')||'').trim().slice(0,100);
   const city=(params.get('city')||'').trim().slice(0,60);
   const cityKey=normalize(city),cityWords=new Set(words(city));
+  // The public form may only look up business names in a chosen city.
+  if(publicSearch&&(cityKey.length<2||raw.length<2))return json({hotels:[]},{headers:{'cache-control':'no-store'}});
   const all=words(raw), tokens=all.filter(t=>!generic.has(t)&&(!cityKey||!cityWords.has(t)));
   if(!cityKey&&(raw.length<2||!tokens.length))return json({hotels:[]},{headers:{'cache-control':'no-store'}});
   const originals=raw.split(/\s+/).filter(w=>!generic.has(normalize(w))&&(!cityKey||!cityWords.has(normalize(w))));
   const first=originals[0]||raw, last=originals.at(-1)||first;
   // An entered city is a hard filter, not just a search term. Query both
   // municipality and postal town (e.g. non-municipality venue cities).
-  let requests;
+  let requests, responses;
   if(cityKey){
-    const upper=city.toLocaleUpperCase('nb-NO');
-    requests=[query({'beliggenhetsadresse.kommune':upper}),query({'beliggenhetsadresse.poststed':upper})];
+    responses=await cityQuery(city);
   }else{
     requests=[query({navn:first}),query({'beliggenhetsadresse.kommune':last.toLocaleUpperCase('nb-NO')})];
     if(tokens.length>1&&normalize(first)!==normalize(last))requests.push(query({navn:last}));
   }
-  const responses=await Promise.allSettled(requests);
+  if(!responses)responses=await Promise.allSettled(requests);
   if(responses.every(r=>r.status==='rejected'))return json({error:'Hotellregisteret er midlertidig utilgjengelig. Du kan fortsatt skrive inn stedet selv.'},{status:503,headers:{'cache-control':'no-store'}});
   const hits=new Map();
   for(const r of responses)if(r.status==='fulfilled')for(const h of r.value){if(h.name)hits.set(h.id,h);}
